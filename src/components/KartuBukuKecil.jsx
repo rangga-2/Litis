@@ -1,73 +1,165 @@
-// Mengimpor komponen UI dasar dari React Native: View (wadah), Text (tulisan), dan StyleSheet (pengatur gaya)
-import { StyleSheet, Text, View } from "react-native";
-// Mengimpor komponen Image dari expo-image untuk pengolahan gambar yang lebih optimal
-import { Image } from "expo-image";
-// Mengimpor ikon BookOpen dari Lucide React Native untuk indikator jumlah halaman
-import { BookOpen } from "lucide-react-native"; 
-// Mengimpor konfigurasi warna tema aplikasi
-import { colors } from "../../assets/theme";
+// import komponen dasar dari react-native
+import {
+  StyleSheet, // untuk membuat style
+  Text, // menampilkan teks
+  View, // seperti div
+  TouchableOpacity, // tombol yang bisa ditekan
+} from "react-native";
 
-// Mendefinisikan komponen functional 'KartuBukuKecil' yang menerima data melalui props 'item'
+// import Image dari expo-image
+// lebih ringan dan cepat dari Image biasa
+import { Image } from "expo-image";
+
+// import icon buku
+import { BookOpen } from "lucide-react-native";
+
+// import navigation
+import { useNavigation } from "@react-navigation/native";
+
+// membuat komponen kartu buku kecil
 const KartuBukuKecil = ({ item }) => {
+  
+  // gunakan navigation
+  const navigation = useNavigation();
+
+  // tampilan komponen
   return (
-    // Wadah luar kartu menggunakan style 'cardItem'
-    <View style={styles.cardItem}>
-      
-      {/* Komponen gambar sampul buku di sisi kiri */}
+
+    // card bisa ditekan
+    <TouchableOpacity
+      style={styles.cardItem} // style card
+      activeOpacity={0.7} // efek transparan saat ditekan
+      onPress={() =>
+        navigation.navigate("DetailBuku", {
+          bookId: item.id, // kirim id buku ke halaman detail
+        })
+      }
+    >
+
+      {/* gambar buku */}
       <Image
-        style={styles.cardImage} // Menerapkan ukuran dan lengkungan sudut gambar
-        source={{ uri: item.image }} // Mengambil URL gambar dari data item
-        contentFit="cover" // Memastikan gambar memenuhi area tanpa gepeng (crop proporsional)
-        transition={200} // Efek memudar selama 0.2 detik saat gambar selesai dimuat
+        style={styles.cardImage}
+        source={{ uri: item.image }} // ambil gambar dari data
+        contentFit="cover" // gambar memenuhi box
+        transition={200} // animasi fade 200ms
       />
 
-      {/* Wadah pembungkus teks informasi buku di sisi kanan gambar */}
+      {/* isi teks card */}
       <View style={styles.cardContent}>
-        {/* Teks kategori buku (misal: "Fiksi", "Edukasi") */}
-        <Text style={styles.cardCategory}>{item.category}</Text>
-        
-        {/* Judul buku utama */}
-        <Text style={styles.cardTitle}>{item.title}</Text>
-        
-        {/* Nama penulis buku */}
-        <Text style={styles.cardAuthor}>{item.author}</Text>
-        
-        {/* Baris bawah yang berisi ikon dan informasi jumlah halaman */}
+
+        {/* kategori buku */}
+        <Text style={styles.cardCategory}>
+          {item.category}
+        </Text>
+
+        {/* judul buku */}
+        <Text
+          style={styles.cardTitle}
+          numberOfLines={2} // maksimal 2 baris
+        >
+          {item.title}
+        </Text>
+
+        {/* author hanya tampil jika ada */}
+        {item.author && (
+          <Text
+            style={styles.cardAuthor}
+            numberOfLines={1} // maksimal 1 baris
+          >
+            {item.author}
+          </Text>
+        )}
+
+        {/* info halaman */}
         <View style={styles.cardInfo}>
-          {/* Menampilkan ikon buku kecil dengan warna abu-abu transparan */}
-          <BookOpen size={12} color={colors.grey(0.6)} />
-          {/* Teks jumlah halaman (misal: "250 pages") */}
-          <Text style={styles.cardText}>{item.pages}</Text>
+
+          {/* icon buku */}
+          <BookOpen size={14} color="#94A3B8" />
+
+          {/* jumlah halaman */}
+          <Text style={styles.cardText}>
+            {item.pages}
+          </Text>
+
         </View>
       </View>
-    </View>
+    </TouchableOpacity>
   );
 };
 
-export default KartuBukuKecil; // Mengekspor komponen agar bisa di-import di file lain (misal: di List Screen)
+// export komponen
+export default KartuBukuKecil;
 
+// style CSS
 const styles = StyleSheet.create({
+
+  // card utama
   cardItem: {
-    backgroundColor: colors.green(0.08),
-    flexDirection: "row",
-    borderRadius: 10,
-    marginHorizontal: 24,
-    marginVertical: 5,
-    overflow: 'hidden', // TAMBAHKAN INI agar gambar mengikuti lengkungan pojok kartu
-    alignItems: 'center', // Agar konten di dalamnya sejajar tengah secara vertikal
+    backgroundColor: "#FFFFFF", // warna putih
+    flexDirection: "row", // isi ke samping
+    borderRadius: 16, // sudut bulat
+    padding: 12, // jarak dalam
+    marginBottom: 16, // jarak bawah
+    borderWidth: 1, // garis pinggir
+    borderColor: "#F1F5F9",
+    shadowColor: "#000", // shadow ios
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 5,
+    elevation: 2, // shadow android
+    alignItems: "center", // posisi tengah vertikal
   },
+
+  // gambar buku
   cardImage: {
-    // Pastikan lebar dan tinggi gambar SAMA dengan ukuran area yang diinginkan
-    width: 100, 
-    height: 100, 
-    // Jika masih ada sela, pastikan tidak ada margin di sini
-    margin: 0, 
+    width: 85, // lebar gambar
+    height: 85, // tinggi gambar
+    borderRadius: 12, // sudut bulat
+    backgroundColor: "#E2E8F0", // warna loading
   },
+
+  // isi teks kanan
   cardContent: {
-    flex: 1,
-    paddingVertical: 10,
-    paddingHorizontal: 15,
+    flex: 1, // memenuhi sisa ruang
+    marginLeft: 16, // jarak dari gambar
     justifyContent: "center",
-    gap: 4,
+    gap: 4, // jarak antar isi
+  },
+
+  // kategori
+  cardCategory: {
+    fontSize: 10,
+    fontFamily: "Pjs-Bold",
+    color: "#0284C7",
+    letterSpacing: 0.5,
+  },
+
+  // judul buku
+  cardTitle: {
+    fontSize: 16,
+    fontFamily: "Pjs-Bold",
+    color: "#1E293B",
+  },
+
+  // nama author
+  cardAuthor: {
+    fontSize: 12,
+    fontFamily: "Pjs-Medium",
+    color: "#64748B",
+  },
+
+  // info bawah
+  cardInfo: {
+    flexDirection: "row", // sejajar
+    alignItems: "center",
+    gap: 6,
+    marginTop: 4,
+  },
+
+  // text halaman
+  cardText: {
+    fontSize: 12,
+    fontFamily: "Pjs-Medium",
+    color: "#64748B",
   },
 });

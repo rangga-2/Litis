@@ -3,12 +3,12 @@ import { StyleSheet, Text, View, StatusBar, TouchableOpacity, FlatList, ScrollVi
 import { SafeAreaView } from "react-native-safe-area-context"; // Mengimpor SafeAreaView agar tampilan tidak terpotong notch/kamera pada HP modern
 // Mengimpor ikon Menu, BookOpen, dan Bell dari library lucide
 import { Menu, BookOpen, Bell } from "lucide-react-native"; 
-import { colors, fontType } from "./assets/theme"; // Mengimpor konfigurasi warna dan tipe font dari tema
+import { colors, fontType } from "../../assets/theme"; // Mengimpor konfigurasi warna dan tipe font dari tema
 
 // Mengimpor komponen ListBuku yang bertugas menampilkan daftar buku horizontal & vertikal
-import ListBuku from "./src/components/ListBuku"; 
+import ListBuku from "../components/ListBuku";
 // Mengimpor data kategori (Semua, Fiksi, Sains, dll)
-import { CategoryList } from "./src/Data/categories"; 
+import { CategoryList } from "../Data/categories";
 
 import { useFonts } from "expo-font"; // Hook untuk memuat font kustom (Poppins) agar bisa digunakan di aplikasi
 
