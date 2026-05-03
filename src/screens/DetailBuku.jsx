@@ -1,27 +1,27 @@
 // import komponen styling dan UI dasar dari react-native
 import {
-  StyleSheet, // untuk membuat style seperti CSS
-  Text, // untuk menampilkan teks
-  View, // seperti div di web
-  ScrollView, // agar konten bisa di scroll
-  TouchableOpacity, // tombol yang bisa ditekan
-  Image, // untuk menampilkan gambar
+  StyleSheet,
+  Text,
+  View,
+  TouchableOpacity,
+  Image,
+  Animated,
 } from "react-native";
 
 // import SafeAreaView agar UI aman dari notch/status bar HP
 import { SafeAreaView } from "react-native-safe-area-context";
 
-// import React dan useState
-import React, { useState } from "react";
+// import React, useState, dan useRef untuk animasi
+import React, { useState, useRef } from "react";
 
 // import icon dari lucide-react-native
 import {
-  ArrowLeft, // icon panah kiri
-  Bookmark, // icon bookmark
-  Share2, // icon share
-  MoreVertical, // icon titik 3 vertikal
-  Star, // icon bintang
-  BookOpen, // icon buku terbuka
+  ArrowLeft,
+  Bookmark,
+  Share2,
+  MoreVertical,
+  Star,
+  BookOpen,
 } from "lucide-react-native";
 
 // import navigation
@@ -41,6 +41,24 @@ const DetailBuku = ({ route }) => {
   // state untuk bookmark
   const [isBookmarked, setIsBookmarked] = useState(false);
 
+  // --- SETUP ANIMASI SCROLL ---
+  const scrollY = useRef(new Animated.Value(0)).current;
+
+  // Animasi untuk Header (bergerak 52px ke atas)
+  const diffClampHeader = Animated.diffClamp(scrollY, 0, 52);
+  const headerY = diffClampHeader.interpolate({
+    inputRange: [0, 52],
+    outputRange: [0, -52],
+  });
+
+  // Animasi untuk Bottom Bar (bergerak sekitar 85px ke bawah agar tertutup sempurna)
+  const diffClampBottom = Animated.diffClamp(scrollY, 0, 85);
+  const bottomBarY = diffClampBottom.interpolate({
+    inputRange: [0, 85],
+    outputRange: [0, 85],
+  });
+  // ---------------------------
+
   // cari buku sesuai id
   const selectedBook = BookList.find((book) => book.id === bookId);
 
@@ -49,16 +67,29 @@ const DetailBuku = ({ route }) => {
     setIsBookmarked(!isBookmarked);
   };
 
+  // Kumpulan data sinopsis panjang berdasarkan ID buku (berbeda-beda tiap buku)
+  const kumpulanSinopsis = {
+    "1": "Laskar Pelangi menceritakan kisah inspiratif perjuangan 10 anak di Desa Gantung, Belitung Timur, yang berusaha meraih pendidikan di tengah keterbatasan. SD Muhammadiyah yang hampir ditutup karena kekurangan murid menjadi saksi bisu semangat mereka. Ikal, Lintang, Mahar, dan kawan-kawan menunjukkan bahwa kemiskinan bukanlah penghalang untuk bermimpi besar dan meraih cita-cita.\n\nDi tengah segala keterbatasan fasilitas, mereka menemukan kebahagiaan dalam persahabatan, cinta monyet, dan dedikasi luar biasa dari dua guru mereka, Bu Muslimah dan Pak Harfan. Novel ini bukan hanya cerita tentang sekolah, tapi juga refleksi mendalam tentang keadilan sosial dan keajaiban yang terjadi ketika kita menolak untuk menyerah pada nasib.",
+    "2": "Sapiens mengajak kita menelusuri sejarah panjang umat manusia, dari kera purba yang tidak signifikan hingga menjadi penguasa planet Bumi. Yuval Noah Harari mengeksplorasi bagaimana revolusi kognitif, agrikultur, dan sains membentuk masyarakat, agama, dan ekonomi kita saat ini. Buku ini menantang kita untuk mempertanyakan segala hal yang kita ketahui tentang diri kita sendiri.\n\nHarari membedah mitos-mitos yang menyatukan miliaran manusia, seperti konsep uang, hukum, dan hak asasi manusia, yang pada dasarnya adalah fiksi yang disepakati bersama. Melalui narasi yang tajam dan provokatif, buku ini memaksa pembaca untuk merenungkan dampak eksistensi Homo sapiens terhadap ekosistem global.",
+    "3": "Atomic Habits memberikan panduan praktis dan terbukti secara ilmiah tentang bagaimana kita dapat mengubah kebiasaan-kebiasaan kecil sehari-hari untuk mencapai hasil yang luar biasa. James Clear menjelaskan bahwa kesuksesan bukanlah hasil dari satu transformasi besar, melainkan akumulasi dari perbaikan-perbaikan kecil sebesar 1% yang dilakukan secara konsisten.\n\nBuku ini membongkar mitos tentang motivasi dan kemauan keras, menggantinya dengan sistem yang dirancang untuk membuat kebiasaan baik menjadi mudah dan kebiasaan buruk menjadi sulit. Dengan strategi yang jelas, Anda akan belajar bagaimana mendesain lingkungan Anda demi kesuksesan jangka panjang.",
+    "4": "Bumi Manusia adalah sebuah epik sejarah yang berlatar belakang masa kolonial Hindia Belanda. Mengisahkan perjalanan hidup Minke, seorang pemuda pribumi cerdas yang bersekolah di HBS, sebuah sekolah elit Eropa. Minke harus berjuang melawan diskriminasi rasial dan sistem sosial yang tidak adil.\n\nDi tengah pergulatan tersebut, ia jatuh cinta pada Annelies, putri dari seorang nyai yang luar biasa bernama Nyai Ontosoroh. Buku ini merekam dengan indah benturan budaya, intrik kekuasaan, dan kebangkitan kesadaran nasional di awal abad ke-20, menjadikannya salah satu karya sastra paling penting di Indonesia."
+  };
+
+  // Sinopsis default jika ID buku tidak ada di kumpulanSinopsis
+  const defaultSinopsis = `Buku ini menceritakan sebuah perjalanan panjang yang melintasi ruang dan waktu, mengungkap rahasia tersembunyi yang selama ini terkubur oleh peradaban. Di tengah hiruk-pikuk kota metropolis, karakter utama menemukan sebuah artefak kuno yang secara tak sengaja membangkitkan kekuatan yang telah lama tertidur.\n\nSeiring berjalannya waktu, ia harus berhadapan dengan berbagai faksi yang ingin menguasai artefak tersebut demi kepentingan mereka sendiri. Dalam pelariannya, ia bertemu dengan sekutu-sekutu yang tak terduga, mulai dari ilmuwan jenius hingga petarung jalanan yang tangguh. Bersama-sama, mereka harus memecahkan kode-kode rumit peninggalan masa lalu dan menghindari kejaran agen-agen bayangan.\n\nKisah ini tidak hanya penuh dengan aksi yang mendebarkan, tetapi juga menggali dalam-dalam tentang makna pengorbanan, persahabatan, dan batas antara kemanusiaan dan kekuatan luar biasa. Apakah mereka berhasil melindungi artefak tersebut? Temukan jawabannya di dalam buku ini.`;
+
   // jika buku tidak ditemukan
   if (!selectedBook) return null;
+
+  // Tentukan sinopsis mana yang akan ditampilkan
+  const teksSinopsis = selectedBook.sinopsis || selectedBook.content || kumpulanSinopsis[bookId] || defaultSinopsis;
 
   // tampilan UI
   return (
     <SafeAreaView style={styles.container}>
       
-      {/* HEADER */}
-      <View style={styles.header}>
-        
+      {/* HEADER DIUBAH MENJADI ANIMATED.VIEW */}
+      <Animated.View style={[styles.header, { transform: [{ translateY: headerY }] }]}>
         {/* tombol kembali */}
         <TouchableOpacity onPress={() => navigation.goBack()}>
           <ArrowLeft color="#64748B" size={24} />
@@ -69,11 +100,16 @@ const DetailBuku = ({ route }) => {
           <Share2 color="#64748B" size={24} />
           <MoreVertical color="#64748B" size={24} />
         </View>
-      </View>
+      </Animated.View>
 
-      {/* KONTEN BISA DISCROLL */}
-      <ScrollView
+      {/* KONTEN BISA DISCROLL DIUBAH MENJADI ANIMATED.SCROLLVIEW */}
+      <Animated.ScrollView
         showsVerticalScrollIndicator={false}
+        onScroll={Animated.event(
+          [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+          { useNativeDriver: true }
+        )}
+        scrollEventThrottle={16} // Ditambahkan agar animasi lebih mulus
         contentContainerStyle={styles.scrollContent}
       >
         
@@ -88,13 +124,10 @@ const DetailBuku = ({ route }) => {
 
         {/* kategori dan rating */}
         <View style={styles.metaContainer}>
-          
-          {/* kategori */}
           <Text style={styles.kategori}>
             {selectedBook.category}
           </Text>
 
-          {/* rating */}
           <View style={styles.ratingContainer}>
             <Star color="#F59E0B" fill="#F59E0B" size={16} />
             <Text style={styles.ratingText}>
@@ -121,18 +154,14 @@ const DetailBuku = ({ route }) => {
           Sinopsis
         </Text>
 
-        {/* isi sinopsis */}
+        {/* isi sinopsis yang sudah diatur berbeda-beda */}
         <Text style={styles.content}>
-          {
-            selectedBook.content ||
-            selectedBook.sinopsis ||
-            "Sinopsis buku tidak tersedia."
-          }
+          {teksSinopsis}
         </Text>
-      </ScrollView>
+      </Animated.ScrollView>
 
-      {/* BAGIAN BAWAH */}
-      <View style={styles.bottomBar}>
+      {/* BAGIAN BAWAH DIUBAH MENJADI ANIMATED.VIEW */}
+      <Animated.View style={[styles.bottomBar, { transform: [{ translateY: bottomBarY }] }]}>
         
         {/* tombol pinjam */}
         <TouchableOpacity style={styles.btnPinjam}>
@@ -152,7 +181,7 @@ const DetailBuku = ({ route }) => {
             size={24}
           />
         </TouchableOpacity>
-      </View>
+      </Animated.View>
     </SafeAreaView>
   );
 };
@@ -162,7 +191,6 @@ export default DetailBuku;
 
 // STYLE CSS
 const styles = StyleSheet.create({
-  
   // container utama
   container: {
     flex: 1,
@@ -178,6 +206,10 @@ const styles = StyleSheet.create({
     height: 52,
     backgroundColor: "#FFFFFF",
     zIndex: 1000,
+    position: "absolute", // Tambahkan position absolute agar melayang
+    top: 0,               // Nempel di atas
+    left: 0,
+    right: 0,
   },
 
   // bagian kanan header
@@ -190,7 +222,7 @@ const styles = StyleSheet.create({
   // isi scroll
   scrollContent: {
     paddingHorizontal: 24,
-    paddingTop: 10,
+    paddingTop: 62, // Diperbesar dari 10 ke 62 agar konten tidak tertutup header
     paddingBottom: 100,
   },
 
@@ -297,6 +329,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     borderTopWidth: 1,
     borderTopColor: "#F1F5F9",
+    zIndex: 1000, // Tambahkan zIndex agar selalu di atas konten
   },
 
   // tombol pinjam
