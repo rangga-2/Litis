@@ -1,183 +1,397 @@
-// import komponen styling dan UI dasar dari react-native
+// Mengimpor komponen dan fungsi dari React Native
 import {
-  StyleSheet,
-  Text,
-  View,
-  TouchableOpacity,
-  Image,
-  Animated,
+  StyleSheet, // Untuk membuat style
+  Text, // Untuk menampilkan teks
+  View, // Untuk membuat container/layout
+  TouchableOpacity, // Tombol yang bisa ditekan
+  Image, // Untuk menampilkan gambar
+  Animated, // Untuk membuat animasi
 } from "react-native";
 
-// import SafeAreaView agar UI aman dari notch/status bar HP
+// SafeAreaView agar tampilan aman dari notch/statusbar
 import { SafeAreaView } from "react-native-safe-area-context";
 
-// import React, useState, dan useRef untuk animasi
-import React, { useState, useRef } from "react";
+// Mengimpor React dan hooks
+import React, {
+  useState, // Untuk state/data dinamis
+  useRef // Untuk menyimpan referensi
+} from "react";
 
-// import icon dari lucide-react-native
+// Mengimpor icon dari lucide-react-native
 import {
-  ArrowLeft,
-  Bookmark,
-  Share2,
-  MoreVertical,
-  Star,
-  BookOpen,
+  ArrowLeft, // Icon panah kembali
+  Bookmark, // Icon bookmark
+  Share2, // Icon share
+  MoreVertical, // Icon titik tiga
+  Star, // Icon bintang
+  BookOpen, // Icon buku
 } from "lucide-react-native";
 
-// import navigation
+// Mengimpor navigation
 import { useNavigation } from "@react-navigation/native";
 
-// import data buku
+// Mengimpor data daftar buku
 import { BookList } from "../Data/books";
 
-// membuat komponen DetailBuku
-const DetailBuku = ({ route }) => {
-  // ambil bookId dari halaman sebelumnya
-  const { bookId } = route.params;
+// =======================
+// KOMPONEN DETAIL BUKU
+// =======================
 
-  // gunakan navigation
+const DetailBuku = ({ route }) => {
+
+  // Mengambil parameter dari halaman sebelumnya
+  const { bookId, item } = route.params || {};
+
+  // Mengambil object navigation
   const navigation = useNavigation();
 
-  // state untuk bookmark
+  // State bookmark
   const [isBookmarked, setIsBookmarked] = useState(false);
 
-  // --- SETUP ANIMASI SCROLL ---
+  // Membuat animated value untuk scroll
   const scrollY = useRef(new Animated.Value(0)).current;
 
-  // Animasi untuk Header (bergerak 52px ke atas)
-  const diffClampHeader = Animated.diffClamp(scrollY, 0, 52);
+  // =======================
+  // ANIMASI HEADER
+  // =======================
+
+  // Membatasi nilai scroll untuk header
+  const diffClampHeader = Animated.diffClamp(
+    scrollY,
+    0,
+    52
+  );
+
+  // Interpolasi animasi header
   const headerY = diffClampHeader.interpolate({
+
+    // Nilai input scroll
     inputRange: [0, 52],
+
+    // Output animasi
     outputRange: [0, -52],
   });
 
-  // Animasi untuk Bottom Bar (bergerak sekitar 85px ke bawah agar tertutup sempurna)
-  const diffClampBottom = Animated.diffClamp(scrollY, 0, 85);
+  // =======================
+  // ANIMASI BOTTOM BAR
+  // =======================
+
+  // Membatasi nilai scroll untuk bottom bar
+  const diffClampBottom = Animated.diffClamp(
+    scrollY,
+    0,
+    85
+  );
+
+  // Interpolasi animasi bottom bar
   const bottomBarY = diffClampBottom.interpolate({
     inputRange: [0, 85],
     outputRange: [0, 85],
   });
-  // ---------------------------
 
-  // cari buku sesuai id
-  const selectedBook = BookList.find((book) => book.id === bookId);
+  // =======================
+  // MENCARI DATA BUKU
+  // =======================
 
-  // function toggle bookmark
+  // Jika ada item langsung gunakan item
+  // Jika tidak cari berdasarkan ID
+  const selectedBook =
+    item ||
+    BookList.find((book) => book.id === bookId);
+
+  // =======================
+  // FUNGSI BOOKMARK
+  // =======================
+
   const toggleBookmark = () => {
+
+    // Mengubah status bookmark
     setIsBookmarked(!isBookmarked);
   };
 
-  // Kumpulan data sinopsis panjang berdasarkan ID buku (berbeda-beda tiap buku)
+  // =======================
+  // DATA SINOPSIS BUKU
+  // =======================
+
+  // Object sinopsis berdasarkan ID buku
   const kumpulanSinopsis = {
-    "1": "Laskar Pelangi menceritakan kisah inspiratif perjuangan 10 anak di Desa Gantung, Belitung Timur, yang berusaha meraih pendidikan di tengah keterbatasan. SD Muhammadiyah yang hampir ditutup karena kekurangan murid menjadi saksi bisu semangat mereka. Ikal, Lintang, Mahar, dan kawan-kawan menunjukkan bahwa kemiskinan bukanlah penghalang untuk bermimpi besar dan meraih cita-cita.\n\nDi tengah segala keterbatasan fasilitas, mereka menemukan kebahagiaan dalam persahabatan, cinta monyet, dan dedikasi luar biasa dari dua guru mereka, Bu Muslimah dan Pak Harfan. Novel ini bukan hanya cerita tentang sekolah, tapi juga refleksi mendalam tentang keadilan sosial dan keajaiban yang terjadi ketika kita menolak untuk menyerah pada nasib.",
-    "2": "Sapiens mengajak kita menelusuri sejarah panjang umat manusia, dari kera purba yang tidak signifikan hingga menjadi penguasa planet Bumi. Yuval Noah Harari mengeksplorasi bagaimana revolusi kognitif, agrikultur, dan sains membentuk masyarakat, agama, dan ekonomi kita saat ini. Buku ini menantang kita untuk mempertanyakan segala hal yang kita ketahui tentang diri kita sendiri.\n\nHarari membedah mitos-mitos yang menyatukan miliaran manusia, seperti konsep uang, hukum, dan hak asasi manusia, yang pada dasarnya adalah fiksi yang disepakati bersama. Melalui narasi yang tajam dan provokatif, buku ini memaksa pembaca untuk merenungkan dampak eksistensi Homo sapiens terhadap ekosistem global.",
-    "3": "Atomic Habits memberikan panduan praktis dan terbukti secara ilmiah tentang bagaimana kita dapat mengubah kebiasaan-kebiasaan kecil sehari-hari untuk mencapai hasil yang luar biasa. James Clear menjelaskan bahwa kesuksesan bukanlah hasil dari satu transformasi besar, melainkan akumulasi dari perbaikan-perbaikan kecil sebesar 1% yang dilakukan secara konsisten.\n\nBuku ini membongkar mitos tentang motivasi dan kemauan keras, menggantinya dengan sistem yang dirancang untuk membuat kebiasaan baik menjadi mudah dan kebiasaan buruk menjadi sulit. Dengan strategi yang jelas, Anda akan belajar bagaimana mendesain lingkungan Anda demi kesuksesan jangka panjang.",
-    "4": "Bumi Manusia adalah sebuah epik sejarah yang berlatar belakang masa kolonial Hindia Belanda. Mengisahkan perjalanan hidup Minke, seorang pemuda pribumi cerdas yang bersekolah di HBS, sebuah sekolah elit Eropa. Minke harus berjuang melawan diskriminasi rasial dan sistem sosial yang tidak adil.\n\nDi tengah pergulatan tersebut, ia jatuh cinta pada Annelies, putri dari seorang nyai yang luar biasa bernama Nyai Ontosoroh. Buku ini merekam dengan indah benturan budaya, intrik kekuasaan, dan kebangkitan kesadaran nasional di awal abad ke-20, menjadikannya salah satu karya sastra paling penting di Indonesia."
+
+    // Buku ID 1
+    "1":
+      "Laskar Pelangi mengikuti kisah sepuluh murid di sekolah dasar Muhammadiyah di Belitung yang berjuang melawan kemiskinan dan keterbatasan untuk mendapatkan pendidikan. Melalui mata Ikal, kita melihat dedikasi luar biasa dari Bu Muslimah dan Pak Harfan dalam mengajar anak-anak yang penuh semangat mimpi, seperti Lintang sang jenius matematika dan Mahar yang berjiwa seni tinggi.\n\nKisah ini bukan sekadar tentang sekolah, melainkan sebuah perjuangan emosional tentang persahabatan sejati, harapan yang tak pernah padam, dan keberanian untuk menentang nasib. Ikal dan teman-temannya membuktikan bahwa semangat untuk belajar bisa mengalahkan segala rintangan fisik dan ekonomi yang menghadang mereka di desa terpencil Belitung.",
+
+    // Buku ID 2
+    "2":
+      "Algoritma Pemrograman menyajikan konsep dasar hingga lanjutan dalam menyusun langkah-langkah logis untuk memecahkan masalah melalui komputer. Buku ini membedah berbagai struktur data, logika percabangan, perulangan, hingga optimasi kode agar berjalan efisien. Fokus utamanya adalah melatih cara berpikir komputasional bagi para pengembang perangkat lunas pemula maupun profesional.\n\nDengan penjelasan yang sistematis, pembaca akan dipandu untuk memahami bagaimana sebuah algoritma bekerja di balik layar aplikasi populer, serta cara mengimplementasikannya ke dalam berbagai bahasa pemrograman modern. Buku ini merupakan pondasi wajib bagi siapa saja yang ingin mendalami dunia informatika dan rekayasa perangkat lunak.",
+
+    // Buku ID 3
+    "3":
+      "Sherlock Holmes: A Study in Scarlet (Penelusuran Benang Merah) merupakan debut ikonik dari detektif paling terkenal di dunia. Kisah ini dimulai dengan pertemuan pertama antara Dr. John Watson dan Sherlock Holmes di London. Penyelidikan bermula saat ditemukan sesosok mayat di sebuah rumah kosong dengan kata 'RACHE' tertulis dalam darah di dinding samping mayat tersebut.\n\nMelalui metode deduksi yang unik, Holmes mengungkap latar belakang balas dendam yang melintasi benua dari Amerika hingga Inggris. Buku ini tidak hanya menyajikan misteri pembunuhan yang rumit, tetapi juga memperkenalkan gaya investigasi ilmiah yang mengubah wajah sastra detektif selamanya.",
+
+    // Buku ID 4
+    "4":
+      "Sejarah Dunia yang Disembunyikan mengajak pembaca menelusuri narasi alternatif dari sejarah manusia yang seringkali luput dari buku teks sekolah. Jonathan Black membedah pengetahuan esoteris, kepercayaan kuno, dan masyarakat rahasia yang telah membentuk jalannya peradaban dari balik layar sejak zaman Mesir Kuno hingga era modern.\n\nBuku ini memberikan perspektif berbeda tentang mitologi, filsafat, dan simbol-simbol tersembunyi yang tertanam dalam budaya kita. Dengan cakupan riset yang luas, penulis mengajak kita mempertanyakan kembali apa yang kita anggap sebagai fakta sejarah dan melihat benang merah mistis yang menghubungkan tokoh-tokoh besar dunia sepanjang masa.",
+
+    // Buku ID 5
+    "5":
+      "Atomic Habits memberikan strategi praktis untuk membangun kebiasaan baik dan menghilangkan kebiasaan buruk dengan memanfaatkan perubahan kecil yang konsisten sebesar satu persen setiap hari. James Clear menjelaskan bahwa perubahan besar dalam hidup bukanlah hasil dari satu tindakan heroik, melainkan sistem kecil yang dirancang untuk mendukung identitas baru kita.\n\nMelalui empat kaidah perubahan perilaku—menjadikannya terlihat, menarik, mudah, dan memuaskan—buku ini menawarkan cara ilmiah agar kita tidak lagi bergantung pada motivasi sesaat. Ini adalah panduan esensial bagi siapa pun yang ingin meningkatkan produktivitas, kesehatan, dan kebahagiaan jangka panjang melalui disiplin yang terukur.",
   };
 
-  // Sinopsis default jika ID buku tidak ada di kumpulanSinopsis
-  const defaultSinopsis = `Buku ini menceritakan sebuah perjalanan panjang yang melintasi ruang dan waktu, mengungkap rahasia tersembunyi yang selama ini terkubur oleh peradaban. Di tengah hiruk-pikuk kota metropolis, karakter utama menemukan sebuah artefak kuno yang secara tak sengaja membangkitkan kekuatan yang telah lama tertidur.\n\nSeiring berjalannya waktu, ia harus berhadapan dengan berbagai faksi yang ingin menguasai artefak tersebut demi kepentingan mereka sendiri. Dalam pelariannya, ia bertemu dengan sekutu-sekutu yang tak terduga, mulai dari ilmuwan jenius hingga petarung jalanan yang tangguh. Bersama-sama, mereka harus memecahkan kode-kode rumit peninggalan masa lalu dan menghindari kejaran agen-agen bayangan.\n\nKisah ini tidak hanya penuh dengan aksi yang mendebarkan, tetapi juga menggali dalam-dalam tentang makna pengorbanan, persahabatan, dan batas antara kemanusiaan dan kekuatan luar biasa. Apakah mereka berhasil melindungi artefak tersebut? Temukan jawabannya di dalam buku ini.`;
+  // =======================
+  // SINOPSIS DEFAULT
+  // =======================
 
-  // jika buku tidak ditemukan
-  if (!selectedBook) return null;
+  // Jika buku tidak punya sinopsis khusus
+  const defaultSinopsis =
+    selectedBook?.synopsis ||
+    `Buku berjudul "${selectedBook?.title}" ini menyajikan wawasan mendalam mengenai topik yang diangkat oleh penulisnya. Melalui narasi yang tertata dan data yang akurat, pembaca akan dipandu untuk memahami inti dari setiap bab secara komprehensif. Karya ini sangat direkomendasikan bagi mereka yang ingin memperluas cakrawala berpikir dalam bidangnya masing-masing.`;
 
-  // Tentukan sinopsis mana yang akan ditampilkan
-  const teksSinopsis = selectedBook.sinopsis || selectedBook.content || kumpulanSinopsis[bookId] || defaultSinopsis;
+  // =======================
+  // VALIDASI BUKU
+  // =======================
 
-  // tampilan UI
+  // Jika buku tidak ditemukan
+  if (!selectedBook) {
+
+    return (
+
+      // Tampilan error
+      <SafeAreaView style={styles.errorContainer}>
+
+        {/* Text error */}
+        <Text>Buku tidak ditemukan</Text>
+
+        {/* Tombol kembali */}
+        <TouchableOpacity
+          onPress={() => navigation.goBack()}
+        >
+
+          {/* Text tombol */}
+          <Text
+            style={{
+              color: "#0284C7",
+              marginTop: 10
+            }}
+          >
+            Kembali
+          </Text>
+        </TouchableOpacity>
+      </SafeAreaView>
+    );
+  }
+
+  // Mengambil sinopsis berdasarkan ID buku
+  const teksSinopsis =
+    kumpulanSinopsis[selectedBook.id] ||
+    defaultSinopsis;
+
+  // =======================
+  // UI HALAMAN
+  // =======================
+
   return (
+
+    // Container utama
     <SafeAreaView style={styles.container}>
-      
-      {/* HEADER DIUBAH MENJADI ANIMATED.VIEW */}
-      <Animated.View style={[styles.header, { transform: [{ translateY: headerY }] }]}>
-        {/* tombol kembali */}
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <ArrowLeft color="#64748B" size={24} />
+
+      {/* ================= HEADER ================= */}
+
+      <Animated.View
+        style={[
+          styles.header,
+          {
+            transform: [{ translateY: headerY }]
+          }
+        ]}
+      >
+
+        {/* Tombol kembali */}
+        <TouchableOpacity
+          onPress={() => navigation.goBack()}
+        >
+
+          {/* Icon panah */}
+          <ArrowLeft
+            color="#64748B"
+            size={24}
+          />
         </TouchableOpacity>
 
-        {/* icon kanan */}
+        {/* Container icon kanan */}
         <View style={styles.headerRight}>
+
+          {/* Icon share */}
           <Share2 color="#64748B" size={24} />
-          <MoreVertical color="#64748B" size={24} />
+
+          {/* Icon menu */}
+          <MoreVertical
+            color="#64748B"
+            size={24}
+          />
         </View>
       </Animated.View>
 
-      {/* KONTEN BISA DISCROLL DIUBAH MENJADI ANIMATED.SCROLLVIEW */}
+      {/* ================= SCROLLVIEW ================= */}
+
       <Animated.ScrollView
+
+        // Menyembunyikan scrollbar
         showsVerticalScrollIndicator={false}
+
+        // Event saat scroll
         onScroll={Animated.event(
-          [{ nativeEvent: { contentOffset: { y: scrollY } } }],
-          { useNativeDriver: true }
+          [
+            {
+              nativeEvent: {
+                contentOffset: {
+                  y: scrollY
+                }
+              }
+            }
+          ],
+          {
+            useNativeDriver: true
+          }
         )}
-        scrollEventThrottle={16} // Ditambahkan agar animasi lebih mulus
+
+        // Kecepatan update scroll
+        scrollEventThrottle={16}
+
+        // Style isi scroll
         contentContainerStyle={styles.scrollContent}
       >
-        
-        {/* gambar buku */}
+
+        {/* ================= GAMBAR BUKU ================= */}
+
         <View style={styles.imageContainer}>
+
           <Image
+
+            // Style gambar
             style={styles.image}
-            source={{ uri: selectedBook.image }}
+
+            // Sumber gambar
+            source={{
+              uri:
+                selectedBook.image ||
+                "https://via.placeholder.com/150"
+            }}
+
+            // Mode gambar
             resizeMode="cover"
           />
         </View>
 
-        {/* kategori dan rating */}
+        {/* ================= META DATA ================= */}
+
         <View style={styles.metaContainer}>
+
+          {/* Kategori buku */}
           <Text style={styles.kategori}>
-            {selectedBook.category}
+            {selectedBook.category || "Umum"}
           </Text>
 
+          {/* Rating buku */}
           <View style={styles.ratingContainer}>
-            <Star color="#F59E0B" fill="#F59E0B" size={16} />
+
+            {/* Icon bintang */}
+            <Star
+              color="#F59E0B"
+              fill="#F59E0B"
+              size={16}
+            />
+
+            {/* Text rating */}
             <Text style={styles.ratingText}>
               {selectedBook.rating || "4.8"}
             </Text>
           </View>
         </View>
 
-        {/* judul buku */}
+        {/* ================= JUDUL ================= */}
+
         <Text style={styles.title}>
           {selectedBook.title}
         </Text>
 
-        {/* jumlah halaman */}
+        {/* ================= PENULIS ================= */}
+
+        <Text style={styles.authorText}>
+          Penulis: {selectedBook.author || "Anonim"}
+        </Text>
+
+        {/* ================= INFO HALAMAN ================= */}
+
         <View style={styles.infoContainer}>
-          <BookOpen size={16} color="#64748B" />
+
+          {/* Icon buku */}
+          <BookOpen
+            size={16}
+            color="#64748B"
+          />
+
+          {/* Jumlah halaman */}
           <Text style={styles.infoText}>
-            {selectedBook.pages}
+            {selectedBook.pages || "320"} Halaman
           </Text>
         </View>
 
-        {/* judul sinopsis */}
+        {/* ================= JUDUL SINOPSIS ================= */}
+
         <Text style={styles.sectionTitle}>
           Sinopsis
         </Text>
 
-        {/* isi sinopsis yang sudah diatur berbeda-beda */}
+        {/* ================= ISI SINOPSIS ================= */}
+
         <Text style={styles.content}>
           {teksSinopsis}
         </Text>
       </Animated.ScrollView>
 
-      {/* BAGIAN BAWAH DIUBAH MENJADI ANIMATED.VIEW */}
-      <Animated.View style={[styles.bottomBar, { transform: [{ translateY: bottomBarY }] }]}>
-        
-        {/* tombol pinjam */}
+      {/* ================= BOTTOM BAR ================= */}
+
+      <Animated.View
+        style={[
+          styles.bottomBar,
+          {
+            transform: [{ translateY: bottomBarY }]
+          }
+        ]}
+      >
+
+        {/* Tombol pinjam */}
         <TouchableOpacity style={styles.btnPinjam}>
+
+          {/* Text tombol */}
           <Text style={styles.btnPinjamText}>
             Pinjam Buku
           </Text>
         </TouchableOpacity>
 
-        {/* tombol bookmark */}
+        {/* Tombol bookmark */}
         <TouchableOpacity
           style={styles.btnBookmark}
           onPress={toggleBookmark}
         >
+
+          {/* Icon bookmark */}
           <Bookmark
-            color={isBookmarked ? "#0284C7" : "#64748B"}
-            fill={isBookmarked ? "#0284C7" : "none"}
+
+            // Warna berubah jika aktif
+            color={
+              isBookmarked
+                ? "#0284C7"
+                : "#64748B"
+            }
+
+            // Fill icon
+            fill={
+              isBookmarked
+                ? "#0284C7"
+                : "none"
+            }
+
             size={24}
           />
         </TouchableOpacity>
@@ -186,18 +400,26 @@ const DetailBuku = ({ route }) => {
   );
 };
 
-// export komponen
-export default DetailBuku;
+// =======================
+// STYLE
+// =======================
 
-// STYLE CSS
 const styles = StyleSheet.create({
-  // container utama
+
+  // Container utama
   container: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "#FFFFFF"
   },
 
-  // header atas
+  // Container error
+  errorContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center"
+  },
+
+  // Header
   header: {
     paddingHorizontal: 24,
     justifyContent: "space-between",
@@ -206,80 +428,85 @@ const styles = StyleSheet.create({
     height: 52,
     backgroundColor: "#FFFFFF",
     zIndex: 1000,
-    position: "absolute", // Tambahkan position absolute agar melayang
-    top: 0,               // Nempel di atas
+    position: "absolute",
+    top: 0,
     left: 0,
     right: 0,
   },
 
-  // bagian kanan header
+  // Icon kanan header
   headerRight: {
     flexDirection: "row",
     gap: 20,
-    alignItems: "center",
+    alignItems: "center"
   },
 
-  // isi scroll
+  // Isi scroll
   scrollContent: {
     paddingHorizontal: 24,
-    paddingTop: 62, // Diperbesar dari 10 ke 62 agar konten tidak tertutup header
-    paddingBottom: 100,
+    paddingTop: 70,
+    paddingBottom: 120
   },
 
-  // tempat gambar
+  // Container gambar
   imageContainer: {
     alignItems: "center",
-    marginBottom: 20,
-    marginTop: 10,
+    marginBottom: 20
   },
 
-  // style gambar
+  // Style gambar
   image: {
     width: 180,
     height: 260,
     borderRadius: 12,
-    backgroundColor: "#E2E8F0",
+    backgroundColor: "#E2E8F0"
   },
 
-  // kategori + rating
+  // Container meta
   metaContainer: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "center",
+    alignItems: "center"
   },
 
-  // text kategori
+  // Text kategori
   kategori: {
     fontSize: 12,
-    fontFamily: "Pjs-Bold",
-    color: "#0284C7",
-    letterSpacing: 0.5,
+    fontFamily: "Poppins-Bold",
+    color: "#0284C7"
   },
 
-  // rating container
+  // Container rating
   ratingContainer: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    gap: 4
   },
 
-  // text rating
+  // Text rating
   ratingText: {
     fontSize: 14,
-    fontFamily: "Pjs-Bold",
-    color: "#1E293B",
+    fontFamily: "Poppins-Bold",
+    color: "#1E293B"
   },
 
-  // judul buku
+  // Judul buku
   title: {
     fontSize: 22,
-    fontFamily: "Pjs-ExtraBold",
+    fontFamily: "Poppins-Bold",
     color: "#0F172A",
-    marginTop: 12,
-    lineHeight: 30,
+    marginTop: 12
   },
 
-  // info halaman
+  // Penulis buku
+  authorText: {
+    fontSize: 14,
+    fontFamily: "Poppins-Regular",
+    color: "#64748B",
+    marginTop: 4
+  },
+
+  // Container info
   infoContainer: {
     flexDirection: "row",
     alignItems: "center",
@@ -290,32 +517,32 @@ const styles = StyleSheet.create({
     borderBottomColor: "#F1F5F9",
   },
 
-  // text info
+  // Text info
   infoText: {
     fontSize: 14,
-    fontFamily: "Pjs-Medium",
-    color: "#64748B",
+    fontFamily: "Poppins-Medium",
+    color: "#64748B"
   },
 
-  // judul section
+  // Judul section
   sectionTitle: {
     fontSize: 16,
-    fontFamily: "Pjs-Bold",
+    fontFamily: "Poppins-Bold",
     color: "#1E293B",
-    marginTop: 20,
+    marginTop: 20
   },
 
-  // isi sinopsis
+  // Isi sinopsis
   content: {
     color: "#64748B",
-    fontFamily: "Pjs-Medium",
+    fontFamily: "Poppins-Regular",
     fontSize: 14,
     lineHeight: 24,
     marginTop: 8,
-    textAlign: "justify",
+    textAlign: "justify"
   },
 
-  // bar bawah
+  // Bottom bar
   bottomBar: {
     position: "absolute",
     backgroundColor: "#FFFFFF",
@@ -329,32 +556,35 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     borderTopWidth: 1,
     borderTopColor: "#F1F5F9",
-    zIndex: 1000, // Tambahkan zIndex agar selalu di atas konten
+    zIndex: 1000,
   },
 
-  // tombol pinjam
+  // Tombol pinjam
   btnPinjam: {
     flex: 1,
     backgroundColor: "#0284C7",
     paddingVertical: 14,
     borderRadius: 12,
     alignItems: "center",
-    marginRight: 16,
+    marginRight: 16
   },
 
-  // text tombol pinjam
+  // Text tombol pinjam
   btnPinjamText: {
     color: "#FFFFFF",
-    fontFamily: "Pjs-Bold",
-    fontSize: 16,
+    fontFamily: "Poppins-Bold",
+    fontSize: 16
   },
 
-  // tombol bookmark
+  // Tombol bookmark
   btnBookmark: {
     backgroundColor: "#F8FAFC",
     padding: 12,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: "#E2E8F0"
   },
 });
+
+// Export komponen
+export default DetailBuku;

@@ -1,173 +1,326 @@
-// Mengimpor berbagai komponen dasar dari React Native yang akan kita gunakan untuk membangun tampilan
-import { StyleSheet, Text, View, FlatList, Animated, TextInput, TouchableOpacity } from "react-native";
+// Mengimpor berbagai komponen dasar dari React Native
+import {
+  StyleSheet, // Untuk membuat style
+  Text, // Untuk menampilkan teks
+  View, // Untuk membuat container/layout
+  FlatList, // Untuk menampilkan list data
+  Animated, // Untuk membuat animasi
+  TextInput, // Input text
+  TouchableOpacity // Tombol yang bisa ditekan
+} from "react-native";
 
-// Mengimpor React dan hook useRef
-// useRef digunakan untuk menyimpan nilai yang tidak berubah saat re-render (di sini untuk animasi)
-import React, { useRef } from 'react';
+// Mengimpor React dan useRef
+import React, {
+  useRef // Untuk menyimpan nilai tetap tanpa re-render
+} from 'react';
 
-// SafeAreaView digunakan agar tampilan tidak tertutup oleh notch, status bar, atau bagian layar khusus
-import { SafeAreaView } from "react-native-safe-area-context";
+// SafeAreaView agar aman dari notch/status bar
+import {
+  SafeAreaView
+} from "react-native-safe-area-context";
 
-// Mengimpor data buku (biasanya berupa array object berisi informasi buku)
+// Mengimpor data buku
 import { BookList } from "../Data/books";
 
-// Mengimpor komponen custom untuk menampilkan kartu buku kecil
+// Mengimpor komponen kartu buku kecil
 import KartuBukuKecil from "../components/KartuBukuKecil";
 
-// Mengimpor icon Search dari library lucide-react-native
-import { Search } from "lucide-react-native";
+// Mengimpor icon Search
+import {
+  Search
+} from "lucide-react-native";
 
+// Mengimpor navigation
+import {
+  useNavigation
+} from '@react-navigation/native';
 
-// Data kategori pencarian (ini akan ditampilkan sebagai tombol-tombol kecil)
+// ==============================
+// DATA KATEGORI
+// ==============================
+
+// Array data kategori pencarian
 const data = [
-  { id: 1, label: "Fiksi" },       // Kategori Fiksi
-  { id: 2, label: "Sains" },       // Kategori Sains
-  { id: 3, label: "Sejarah" },     // Kategori Sejarah
-  { id: 4, label: "Teknologi" },   // Kategori Teknologi
-  { id: 5, label: "Misteri" },     // Kategori Misteri
+
+  // Kategori Fiksi
+  {
+    id: 1,
+    label: "Fiksi"
+  },
+
+  // Kategori Sains
+  {
+    id: 2,
+    label: "Sains"
+  },
+
+  // Kategori Sejarah
+  {
+    id: 3,
+    label: "Sejarah"
+  },
+
+  // Kategori Teknologi
+  {
+    id: 4,
+    label: "Teknologi"
+  },
+
+  // Kategori Misteri
+  {
+    id: 5,
+    label: "Misteri"
+  },
 ];
 
+// ==============================
+// KOMPONEN ITEM KATEGORI
+// ==============================
 
-// Komponen untuk menampilkan satu item kategori (button kecil)
+// Komponen tombol kategori
 const ItemRecent = ({ item }) => {
+
   return (
-    // TouchableOpacity digunakan agar item bisa diklik (seperti tombol)
-    <TouchableOpacity 
-      style={recent.button}      // Menggunakan style button dari StyleSheet
-      activeOpacity={0.7}        // Efek transparansi saat ditekan
+
+    // Tombol kategori
+    <TouchableOpacity
+
+      // Style tombol
+      style={recent.button}
+
+      // Efek opacity saat ditekan
+      activeOpacity={0.7}
     >
-      {/* Menampilkan teks label kategori, misalnya "Fiksi", "Sains", dll */}
+
+      {/* Text kategori */}
       <Text style={recent.label}>
+
+        {/* Menampilkan label kategori */}
         {item.label}
       </Text>
     </TouchableOpacity>
   );
 };
 
+// ==============================
+// KOMPONEN LIST KATEGORI
+// ==============================
 
-// Komponen untuk menampilkan daftar kategori secara horizontal
+// Komponen daftar kategori horizontal
 const FlatListRecent = () => {
 
-  // Fungsi untuk merender setiap item dalam FlatList
+  // Fungsi render item
   const renderItem = ({ item }) => {
-    return <ItemRecent item={item} />; // Memanggil komponen ItemRecent
+
+    // Memanggil komponen ItemRecent
+    return <ItemRecent item={item} />;
   };
 
   return (
+
+    // FlatList kategori
     <FlatList
-      data={data} // Data yang akan ditampilkan
 
-      // keyExtractor digunakan untuk memberikan key unik pada setiap item
-      keyExtractor={(item) => item.id.toString()}
+      // Data kategori
+      data={data}
 
-      // renderItem digunakan untuk menentukan bagaimana setiap item ditampilkan
-      renderItem={(item) => renderItem({ ...item })}
+      // Key unik setiap item
+      keyExtractor={(item) =>
+        item.id.toString()
+      }
 
-      // Memberi jarak antar item (spasi horizontal)
-      ItemSeparatorComponent={() => <View style={{ width: 10 }} />}
+      // Fungsi render item
+      renderItem={(item) =>
+        renderItem({ ...item })
+      }
 
-      // Padding di dalam list (jarak dari tepi layar)
-      contentContainerStyle={{ paddingHorizontal: 24, paddingVertical: 10 }}
+      // Jarak antar item
+      ItemSeparatorComponent={() => (
+        <View style={{ width: 10 }} />
+      )}
 
-      horizontal // Mengaktifkan scroll horizontal (ke samping)
-      showsHorizontalScrollIndicator={false} // Menghilangkan garis scroll
+      // Padding dalam list
+      contentContainerStyle={{
+        paddingHorizontal: 24,
+        paddingVertical: 10
+      }}
+
+      // Mode horizontal
+      horizontal
+
+      // Menghilangkan scrollbar horizontal
+      showsHorizontalScrollIndicator={false}
     />
   );
 };
 
+// ==============================
+// KOMPONEN UTAMA DISCOVER
+// ==============================
 
-// Komponen utama halaman Discover (halaman pencarian / jelajah buku)
 const Discover = () => {
 
-  // scrollY akan menyimpan posisi scroll (naik turun)
-  // Animated.Value digunakan untuk membuat nilai animasi
-  const scrollY = useRef(new Animated.Value(0)).current;
+  // Mengambil navigation
+  const navigation = useNavigation();
 
-  // diffClamp digunakan untuk membatasi nilai scroll agar tidak melebihi batas tertentu
-  // Di sini dibatasi dari 0 sampai 142
-  const diffClampY = Animated.diffClamp(scrollY, 0, 142);
+  // ==============================
+  // ANIMASI SCROLL
+  // ==============================
 
-  // interpolate digunakan untuk mengubah nilai scroll menjadi nilai transform (pergerakan)
-  const recentY = diffClampY.interpolate({
-    inputRange: [0, 142],     // nilai scroll dari 0 sampai 142
-    outputRange: [0, -142],   // akan digerakkan ke atas sejauh -142
-    extrapolate: 'clamp',     // agar tidak melebihi batas
-  });
+  // Animated value untuk posisi scroll
+  const scrollY =
+    useRef(new Animated.Value(0)).current;
+
+  // Membatasi nilai scroll
+  const diffClampY =
+    Animated.diffClamp(
+      scrollY,
+      0,
+      142
+    );
+
+  // Interpolasi animasi
+  const recentY =
+    diffClampY.interpolate({
+
+      // Range input scroll
+      inputRange: [0, 142],
+
+      // Output animasi translateY
+      outputRange: [0, -142],
+
+      // Agar tidak melebihi batas
+      extrapolate: 'clamp',
+    });
+
+  // ==============================
+  // UI HALAMAN
+  // ==============================
 
   return (
-    // Container utama aplikasi
+
+    // Container utama
     <SafeAreaView style={styles.mainContainer}>
-      
-      {/* ================= HEADER (SEARCH BAR) ================= */}
+
+      {/* ================= HEADER ================= */}
+
       <View style={styles.header}>
-        <View style={styles.bar}>
-          
-          {/* Icon kaca pembesar */}
-          <Search size={18} color="#64748B" />
-          
-          {/* Input text untuk mengetik pencarian */}
-          <TextInput
-            placeholder="Cari judul buku, penulis..." // teks petunjuk
-            style={styles.placeholder}               // style input
-            placeholderTextColor="#94A3B8"           // warna teks placeholder
-          />
-        </View>
+
+        {/* Tombol search */}
+        <TouchableOpacity
+
+          // Lebar penuh
+          style={{ flex: 1 }}
+
+          // Efek opacity
+          activeOpacity={0.8}
+
+          // Navigasi ke halaman Search
+          onPress={() =>
+            navigation.navigate("SearchPage")
+          }
+        >
+
+          {/* Container search */}
+          <View style={styles.bar}>
+
+            {/* Icon search */}
+            <Search
+              size={18}
+              color="#64748B"
+            />
+
+            {/* Placeholder visual */}
+            <Text style={styles.placeholder}>
+
+              Cari judul buku, penulis...
+            </Text>
+          </View>
+        </TouchableOpacity>
       </View>
 
-      {/* ================= KATEGORI / RECENT SEARCH ================= */}
+      {/* ================= KATEGORI ================= */}
+
       <Animated.View
+
+        // Style animasi kategori
         style={[
           recent.container,
-          { 
-            // transform digunakan untuk menggerakkan posisi komponen
-            transform: [{ translateY: recentY }] 
+          {
+            transform: [
+              {
+                translateY: recentY
+              }
+            ]
           }
         ]}
       >
-        {/* Judul bagian */}
+
+        {/* Judul kategori */}
         <Text style={recent.text}>
+
           Pencarian Terakhir
         </Text>
 
-        {/* Menampilkan list kategori */}
+        {/* Memanggil FlatList kategori */}
         <FlatListRecent />
       </Animated.View>
 
       {/* ================= LIST BUKU ================= */}
+
       <Animated.ScrollView
 
-        // Menghilangkan scrollbar di samping
+        // Menghilangkan scrollbar
         showsVerticalScrollIndicator={false}
-        
-        // Event ketika user melakukan scroll
+
+        // Event scroll
         onScroll={Animated.event(
+
+          // Mengambil posisi scroll Y
           [
             {
               nativeEvent: {
-                contentOffset: { y: scrollY } // Mengambil nilai scroll Y
+                contentOffset: {
+                  y: scrollY
+                }
               }
             }
           ],
-          { useNativeDriver: true } // Agar animasi lebih smooth (pakai native)
-        )}
-        
-        scrollEventThrottle={16} 
-        // Artinya event scroll dipanggil setiap 16ms (~60fps), supaya animasi halus
 
-        contentContainerStyle={{ 
-          paddingTop: 142,  // Agar konten tidak tertutup header + kategori
-          paddingBottom: 100 // Agar item terakhir tidak ketutup tab bar
+          // Menggunakan native driver
+          {
+            useNativeDriver: true
+          }
+        )}
+
+        // Refresh scroll setiap 16ms
+        scrollEventThrottle={16}
+
+        // Style isi scroll
+        contentContainerStyle={{
+
+          // Jarak atas agar tidak tertutup header
+          paddingTop: 142,
+
+          // Jarak bawah agar tidak tertutup tab
+          paddingBottom: 100
         }}
       >
-        
-        {/* Container untuk daftar buku */}
+
+        {/* Container daftar buku */}
         <View style={styles.listCard}>
-          
-          {/* Looping data buku */}
+
+          {/* Loop semua data buku */}
           {BookList.map((item, index) => (
-            <KartuBukuKecil 
-              item={item}  // Mengirim data buku ke komponen
-              key={index}  // Key unik (meskipun idealnya pakai id)
+
+            // Komponen kartu buku
+            <KartuBukuKecil
+
+              // Mengirim data item
+              item={item}
+
+              // Key unik
+              key={index}
             />
           ))}
 
@@ -179,100 +332,202 @@ const Discover = () => {
   );
 };
 
+// Export komponen Discover
 export default Discover;
 
+// ==============================
+// STYLE UTAMA
+// ==============================
 
-// ================= STYLE UTAMA =================
 const styles = StyleSheet.create({
 
   // Container utama
   mainContainer: {
-    flex: 1, // Membuat komponen memenuhi seluruh layar
-    backgroundColor: "#FFFFFF", // Warna background putih
+
+    // Memenuhi layar
+    flex: 1,
+
+    // Background putih
+    backgroundColor: "#FFFFFF",
   },
 
   // Container list buku
   listCard: {
-    gap: 10,              // Jarak antar item
-    paddingHorizontal: 24 // Jarak kiri dan kanan
+
+    // Jarak antar item
+    gap: 10,
+
+    // Padding kanan kiri
+    paddingHorizontal: 24
   },
 
-  // Header (search bar)
+  // Header
   header: {
+
+    // Padding kanan kiri
     paddingHorizontal: 24,
-    flexDirection: 'row',     // Susunan horizontal
-    alignItems: 'center',     // Rata tengah vertikal
+
+    // Layout horizontal
+    flexDirection: 'row',
+
+    // Posisi item tengah
+    alignItems: 'center',
+
+    // Tinggi header
     height: 52,
+
+    // Padding atas
     paddingTop: 8,
+
+    // Padding bawah
     paddingBottom: 4,
-    position: 'absolute',     // Posisi tetap (tidak ikut scroll)
+
+    // Posisi absolute
+    position: 'absolute',
+
+    // Posisi atas
     top: 0,
-    zIndex: 1000,             // Supaya berada di atas komponen lain
+
+    // Layer paling atas
+    zIndex: 1000,
+
+    // Posisi kanan
     right: 0,
+
+    // Posisi kiri
     left: 0,
+
+    // Background putih
     backgroundColor: "#FFFFFF",
   },
 
   // Kotak search
   bar: {
+
+    // Layout horizontal
     flexDirection: "row",
+
+    // Padding isi
     padding: 10,
+
+    // Jarak antar item
     gap: 10,
+
+    // Posisi item tengah
     alignItems: "center",
+
+    // Background
     backgroundColor: "#F8FAFC",
+
+    // Radius sudut
     borderRadius: 10,
+
+    // Lebar penuh
     flex: 1,
+
+    // Border tipis
     borderWidth: 1,
+
+    // Warna border
     borderColor: "#E2E8F0"
   },
 
-  // Text input
+  // Placeholder search
   placeholder: {
+
+    // Ukuran text
     fontSize: 14,
+
+    // Font
     fontFamily: "Pjs-Medium",
-    color: "#1E293B",
+
+    // Warna text
+    color: "#94A3B8",
+
+    // Lebar penuh
     flex: 1,
-    paddingVertical: 0, // Supaya teks rata tengah di Android
   },
 });
 
+// ==============================
+// STYLE RECENT / KATEGORI
+// ==============================
 
-// ================= STYLE RECENT =================
 const recent = StyleSheet.create({
 
   // Container kategori
   container: {
-    position: 'absolute',   // Posisi tetap
+
+    // Posisi absolute
+    position: 'absolute',
+
+    // Background putih
     backgroundColor: "#FFFFFF",
+
+    // Layer
     zIndex: 999,
-    top: 52,                // Tepat di bawah header
+
+    // Posisi atas
+    top: 52,
+
+    // Posisi kiri
     left: 0,
+
+    // Posisi kanan
     right: 0,
   },
 
   // Tombol kategori
   button: {
+
+    // Padding horizontal
     paddingHorizontal: 20,
+
+    // Padding vertical
     paddingVertical: 10,
-    borderRadius: 25,        // Membuat bentuk bulat
+
+    // Membuat capsule
+    borderRadius: 25,
+
+    // Warna border
     borderColor: "#E2E8F0",
+
+    // Ketebalan border
     borderWidth: 1,
+
+    // Background
     backgroundColor: "#F8FAFC",
   },
 
   // Text kategori
   label: {
+
+    // Ukuran text
     fontSize: 12,
+
+    // Font
     fontFamily: "Pjs-Medium",
+
+    // Warna text
     color: "#64748B",
   },
 
-  // Judul "Pencarian Terakhir"
+  // Judul pencarian terakhir
   text: {
+
+    // Ukuran text
     fontSize: 14,
+
+    // Font
     fontFamily: "Pjs-Bold",
+
+    // Warna text
     color: "#0F172A",
+
+    // Padding vertical
     paddingVertical: 5,
+
+    // Padding horizontal
     paddingHorizontal: 24,
   },
 });

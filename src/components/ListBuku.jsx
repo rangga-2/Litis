@@ -1,40 +1,40 @@
-import { ScrollView, View } from "react-native"; // Mengimpor komponen dasar untuk scrolling dan kontainer
-import React from "react"; // Mengimpor library React
-import ScrollBuku from './ScrollBook'; // Mengimpor komponen custom untuk daftar buku horizontal (carousel)
-import KartuBukuKecil from './KartuBukuKecil'; // Mengimpor komponen kartu buku kecil untuk daftar vertikal
+import { ScrollView, View } from "react-native";
+import React from "react";
+import ScrollBuku from './ScrollBook'; 
+import KartuBukuKecil from './KartuBukuKecil'; 
 
-// Mengimpor data array 'BookList' dari file eksternal dengan teknik destructuring { }
-import { BookList } from '../Data/books'; 
-
-// Mendefinisikan komponen utama 'ListBuku' yang menerima prop 'styles' dari parent-nya
-export default function ListBuku({ styles }) {
+// PERBAIKAN: Komponen sekarang menerima prop 'data' dari Home.jsx
+export default function ListBuku({ styles, data }) {
   
-  // Mengambil 3 data buku pertama (index 0, 1, 2) untuk ditampilkan secara horizontal
-  // Menggunakan pengecekan (BookList ?) agar aplikasi tidak crash jika data kosong
-  const horizontalData = BookList ? BookList.slice(0, 3) : [];
+  // Mengambil 3 data buku terbaru untuk ditampilkan secara horizontal (Carousel)
+  // Jika data tidak ada, default ke array kosong agar tidak error
+  const horizontalData = data ? data.slice(0, 3) : [];
 
-  // Mengambil sisa data buku mulai dari index ke-3 sampai terakhir untuk daftar vertikal
-  const verticalData = BookList ? BookList.slice(3) : [];
+  // Mengambil sisa data buku untuk daftar vertikal di bawahnya
+  const verticalData = data ? data.slice(3) : [];
 
   return (
-    // Komponen agar seluruh layar bisa di-scroll ke bawah
-    // showsVerticalScrollIndicator={false} digunakan untuk menyembunyikan batang scroll di sisi kanan
-    <ScrollView showsVerticalScrollIndicator={false}>
+    <ScrollView 
+      showsVerticalScrollIndicator={false}
+      // Memberikan ruang di bawah agar kartu terakhir tidak tertutup Bottom Tab
+      contentContainerStyle={{ paddingBottom: 20 }}
+    >
       
-      {/* Kontainer utama untuk seluruh daftar blog/buku */}
       <View style={styles.listBlog}>
         
-        {/* Menampilkan bagian horizontal: Mengirimkan 3 data pertama ke komponen ScrollBuku */}
+        {/* Menampilkan carousel horizontal */}
         <ScrollBuku data={horizontalData} />
 
-        {/* Kontainer untuk daftar buku yang disusun secara vertikal (berurutan ke bawah) */}
+        {/* Kontainer untuk daftar buku vertikal */}
         <View style={styles.listCard}>
           
-          {/* Melakukan perulangan (mapping) pada sisa data buku */}
+          {/* Mapping data dinamis yang dikirim dari Home */}
           {verticalData.map((item, index) => (
-            /* Menampilkan komponen KartuBukuKecil untuk setiap item buku dalam array */
-            /* 'key={index}' sangat penting bagi React untuk mengidentifikasi setiap elemen unik dalam list */
-            <KartuBukuKecil item={item} key={index} />
+            <KartuBukuKecil 
+              item={item} 
+              // Menggunakan item.id sebagai key lebih aman daripada index untuk data dinamis
+              key={item.id ? item.id.toString() : index} 
+            />
           ))}
           
         </View>

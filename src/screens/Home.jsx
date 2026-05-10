@@ -1,152 +1,435 @@
-import React, { useState } from "react"; // Mengimpor React dan hook useState untuk mengelola kategori yang dipilih
-import { StyleSheet, Text, View, StatusBar, TouchableOpacity, FlatList, ScrollView } from "react-native"; // Mengimpor komponen UI standar React Native
-import { SafeAreaView } from "react-native-safe-area-context"; // Mengimpor SafeAreaView agar tampilan tidak terpotong notch/kamera pada HP modern
-// Mengimpor ikon Menu, BookOpen, dan Bell dari library lucide
-import { Menu, BookOpen, Bell } from "lucide-react-native"; 
-import { colors, fontType } from "../../assets/theme"; // Mengimpor konfigurasi warna dan tipe font dari tema
+// Mengimpor React dan hooks dari React
+import React, {
+  useState, // Untuk membuat state/data dinamis
+  useEffect // Untuk menjalankan efek saat data berubah
+} from "react";
 
-// Mengimpor komponen ListBuku yang bertugas menampilkan daftar buku horizontal & vertikal
+// Mengimpor komponen dari React Native
+import {
+  StyleSheet, // Untuk membuat style
+  Text, // Untuk menampilkan teks
+  View, // Untuk membuat layout/container
+  StatusBar, // Untuk mengatur status bar HP
+  TouchableOpacity, // Tombol yang bisa ditekan
+  FlatList // Untuk menampilkan list data
+} from "react-native";
+
+// SafeAreaView agar aman dari notch/status bar
+import { SafeAreaView } from "react-native-safe-area-context";
+
+// Mengimpor icon dari lucide-react-native
+import {
+  BookOpen, // Icon buku
+  Bell, // Icon lonceng
+  Plus // Icon tambah
+} from "lucide-react-native";
+
+// Mengimpor warna dan font dari theme
+import { colors, fontType } from "../../assets/theme";
+
+// Mengimpor komponen daftar buku
 import ListBuku from "../components/ListBuku";
-// Mengimpor data kategori (Semua, Fiksi, Sains, dll)
+
+// Mengimpor data kategori
 import { CategoryList } from "../Data/categories";
 
-import { useFonts } from "expo-font"; // Hook untuk memuat font kustom (Poppins) agar bisa digunakan di aplikasi
+// Mengimpor data buku awal
+import { BookList as InitialBookList } from "../Data/books";
 
-// 1. Komponen Kecil: TombolKategori (Tampilan untuk setiap item di filter kategori)
-const TombolKategori = ({item, onPress, color}) => {
+// Mengimpor hook untuk load font
+import { useFonts } from "expo-font";
+
+// Mengimpor navigation
+import { useNavigation } from "@react-navigation/native";
+
+// ==========================================
+// 1. KOMPONEN INTERNAL: TOMBOL KATEGORI
+// ==========================================
+
+// Komponen tombol kategori
+const TombolKategori = ({
+  item, // Data kategori
+  onPress, // Fungsi saat tombol ditekan
+  color // Warna text kategori
+}) => {
+
   return (
-    // TouchableOpacity agar tombol bisa diklik dan memberikan feedback visual
+
+    // Tombol kategori
     <TouchableOpacity onPress={onPress}>
-      <View style={category.item}>
-        {/* Menampilkan nama kategori. Menggunakan logika '||' jika nama properti berbeda di database */}
-        <Text style={{...category.title, color}}>{item.name || item.categoryName}</Text>
+
+      {/* Container kategori */}
+      <View style={categoryStyles.item}>
+
+        {/* Text nama kategori */}
+        <Text
+          style={{
+            ...categoryStyles.title,
+            color
+          }}
+        >
+
+          {/* Menampilkan nama kategori */}
+          {item.name || item.categoryName}
+        </Text>
       </View>
     </TouchableOpacity>
   );
 };
 
-// 2. Komponen: DaftarKategori (Menyusun tombol-tombol kategori menjadi list horizontal)
+// ==========================================
+// 2. KOMPONEN INTERNAL: DAFTAR KATEGORI
+// ==========================================
+
+// Komponen daftar kategori
 const DaftarKategori = () => {
-  // State 'selected' untuk menyimpan ID kategori mana yang sedang aktif (default: 1 / 'Semua')
+
+  // State kategori yang dipilih
   const [selected, setSelected] = useState(1);
-  
-  // Fungsi untuk menentukan tampilan setiap item dalam FlatList kategori
-  const renderItem = ({item}) => {
-    // Jika ID item sama dengan state 'selected', beri warna hijau, jika tidak beri warna abu-abu
-    const color = item.id === selected ? colors.green() : colors.grey();
+
+  // Fungsi render item kategori
+  const renderItem = ({ item }) => {
+
+    // Jika kategori aktif warnanya hijau
+    // Jika tidak aktif warnanya abu-abu
+    const color =
+      item.id === selected
+        ? colors.green()
+        : colors.grey();
+
     return (
-      <TombolKategori 
-        item={item} 
-        onPress={() => setSelected(item.id)} // Saat diklik, update state 'selected' dengan ID kategori ini
-        color={color} 
+
+      // Memanggil komponen tombol kategori
+      <TombolKategori
+
+        // Mengirim data kategori
+        item={item}
+
+        // Saat ditekan ubah kategori aktif
+        onPress={() => setSelected(item.id)}
+
+        // Mengirim warna text
+        color={color}
       />
     );
   };
 
   return (
-    // List horizontal untuk filter kategori
+
+    // FlatList untuk daftar kategori horizontal
     <FlatList
-      data={CategoryList} // Mengambil data dari file categories.js
-      keyExtractor={item => item.id.toString()} // Key unik untuk setiap item
-      renderItem={item => renderItem({...item})} // Memanggil fungsi renderItem di atas
-      ItemSeparatorComponent={() => <View style={{width: 10}} />} // Memberi jarak 10 antar tombol
-      contentContainerStyle={{paddingHorizontal: 24}} // Jarak list dari pinggir layar kiri & kanan
-      horizontal // Membuat list berderet ke samping
-      showsHorizontalScrollIndicator={false} // Menghilangkan bar scroll horizontal
+
+      // Data kategori
+      data={CategoryList}
+
+      // Key unik setiap item
+      keyExtractor={item =>
+        item.id.toString()
+      }
+
+      // Fungsi render item
+      renderItem={renderItem}
+
+      // Jarak antar item
+      ItemSeparatorComponent={() => (
+        <View style={{ width: 10 }} />
+      )}
+
+      // Padding isi list
+      contentContainerStyle={{
+        paddingHorizontal: 24
+      }}
+
+      // Mode horizontal
+      horizontal
+
+      // Menyembunyikan scrollbar horizontal
+      showsHorizontalScrollIndicator={false}
     />
   );
 };
 
-// 3. KOMPONEN UTAMA (ENTRY POINT APLIKASI)
-export default function App() {
-  // Memuat font kustom menggunakan hook useFonts
+// ==========================================
+// 3. KOMPONEN UTAMA: HOME
+// ==========================================
+
+// Komponen halaman Home
+export default function Home({ route }) {
+
+  // Mengambil navigation
+  const navigation = useNavigation();
+
+  // Load font
   const [loaded] = useFonts(fontType);
 
-  // Jika font belum selesai dimuat, jangan tampilkan apa-apa (mencegah error font missing)
-  if (!loaded) {
-    return null;
-  }
+  // ==========================
+  // STATE DATA BUKU
+  // ==========================
+
+  // State utama untuk menyimpan semua buku
+  const [allBooks, setAllBooks] =
+    useState(InitialBookList);
+
+  // ==========================
+  // MENANGKAP DATA BUKU BARU
+  // ==========================
+
+  useEffect(() => {
+
+    // Jika ada data buku baru dari route params
+    if (route.params?.newBookData) {
+
+      // Mengambil data buku baru
+      const { newBookData } = route.params;
+
+      // Update state buku
+      setAllBooks((prevBooks) => {
+
+        // Mengecek apakah buku sudah ada
+        const isExist = prevBooks.find(
+          b => b.id === newBookData.id
+        );
+
+        // Jika sudah ada jangan ditambahkan lagi
+        if (isExist) return prevBooks;
+
+        // Tambahkan buku baru di paling atas
+        return [newBookData, ...prevBooks];
+      });
+
+      // Membersihkan params agar tidak duplikat
+      navigation.setParams({
+        newBookData: undefined
+      });
+    }
+
+  }, [route.params?.newBookData]);
+
+  // Jika font belum selesai load
+  if (!loaded) return null;
+
+  // ==========================
+  // UI HALAMAN HOME
+  // ==========================
 
   return (
-    // Pembungkus utama yang aman dari area notch/status bar
+
+    // Container utama
     <SafeAreaView style={styles.container}>
-      {/* Mengatur warna status bar (baterai/jam) di bagian paling atas HP */}
-      <StatusBar barStyle="dark-content" backgroundColor={colors.white()} />
-      
-      {/* HEADER: Bagian Logo dan Notifikasi */}
+
+      {/* Mengatur status bar */}
+      <StatusBar
+        barStyle="dark-content"
+        backgroundColor={colors.white()}
+      />
+
+      {/* ================= HEADER ================= */}
+
       <View style={styles.header}>
-        {/* Bagian kiri header: Berisi Ikon Buku dan Teks "Litis." */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-           <BookOpen color={colors.green()} size={28} />
-           <Text style={styles.title}>Litis.</Text>
+
+        {/* Logo dan judul */}
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 8
+          }}
+        >
+
+          {/* Icon buku */}
+          <BookOpen
+            color={colors.green()}
+            size={28}
+          />
+
+          {/* Nama aplikasi */}
+          <Text style={styles.title}>
+            Litis.
+          </Text>
         </View>
 
-        {/* Bagian kanan header: Ikon Lonceng Notifikasi */}
-        <Bell color={colors.black()} size={24} />
+        {/* Bagian kanan header */}
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 12
+          }}
+        >
+
+          {/* Tombol tambah buku */}
+          <TouchableOpacity
+
+            // Navigasi ke halaman AddBook
+            onPress={() =>
+              navigation.navigate("AddBook")
+            }
+
+            // Efek opacity saat ditekan
+            activeOpacity={0.8}
+
+            // Style tombol
+            style={styles.addButtonCircle}
+          >
+
+            {/* Icon tambah */}
+            <Plus
+              color={colors.white()}
+              size={20}
+            />
+          </TouchableOpacity>
+
+          {/* Icon notifikasi */}
+          <Bell
+            color={colors.black()}
+            size={24}
+          />
+        </View>
       </View>
-      
-      {/* FILTER: Menampilkan list kategori yang bisa diklik */}
+
+      {/* ================= LIST KATEGORI ================= */}
+
       <View style={styles.listCategory}>
+
+        {/* Memanggil komponen daftar kategori */}
         <DaftarKategori />
       </View>
-      
-      {/* CONTENT: Memanggil ListBuku yang berisi ScrollBuku (Horizontal) dan KartuBukuKecil (Vertikal) */}
-      {/* Prop 'styles' dikirim agar ListBuku bisa menggunakan styling yang didefinisikan di sini */}
-      <ListBuku styles={styles} />
-      
+
+      {/* ================= LIST BUKU ================= */}
+
+      <View style={{ flex: 1 }}>
+
+        {/* Menampilkan daftar buku */}
+        <ListBuku
+
+          // Mengirim styles
+          styles={styles}
+
+          // Mengirim data buku
+          data={allBooks}
+        />
+      </View>
+
     </SafeAreaView>
   );
 }
 
-// ================= STYLING UTAMA =================
+// ==========================================
+// STYLE UTAMA
+// ==========================================
 
 const styles = StyleSheet.create({
+
+  // Container utama
   container: {
-    flex: 1, // Mengambil seluruh tinggi layar
-    backgroundColor: colors.white(), // Warna dasar aplikasi putih
+    flex: 1,
+    backgroundColor: colors.white()
   },
+
+  // Header
   header: {
-    paddingHorizontal: 24, // Jarak konten header dari pinggir layar
-    justify: 'space-between', // Memisahkan logo (kiri) dan notifikasi (kanan)
-    flexDirection: 'row', // Berderet secara horizontal
-    alignItems: 'center', // Konten rata tengah secara vertikal
-    height: 52, // Tinggi area header
+    paddingHorizontal: 24,
+    justifyContent: "space-between",
+    flexDirection: "row",
+    alignItems: "center",
+    height: 60,
     paddingTop: 8,
     paddingBottom: 4,
   },
+
+  // Judul aplikasi
   title: {
     fontSize: 20,
-    fontFamily: 'Poppins-Bold', // Menggunakan font Poppins Tebal
-    color: colors.black(),
+    fontFamily: "Poppins-Bold",
+    color: colors.black()
   },
+
+  // Tombol tambah buku
+  addButtonCircle: {
+
+    // Background tombol
+    backgroundColor: colors.green(),
+
+    // Lebar tombol
+    width: 36,
+
+    // Tinggi tombol
+    height: 36,
+
+    // Membuat tombol lingkaran
+    borderRadius: 18,
+
+    // Posisi isi tombol
+    justifyContent: "center",
+    alignItems: "center",
+
+    // Bayangan Android
+    elevation: 4,
+
+    // Bayangan iOS
+    shadowColor: "#000",
+
+    // Posisi bayangan
+    shadowOffset: {
+      width: 0,
+      height: 2
+    },
+
+    // Transparansi bayangan
+    shadowOpacity: 0.2,
+
+    // Blur bayangan
+    shadowRadius: 2,
+  },
+
+  // Container kategori
   listCategory: {
-    paddingVertical: 10, // Jarak atas bawah area filter kategori
+    paddingVertical: 10
   },
+
+  // List blog
   listBlog: {
     paddingVertical: 10,
     gap: 10,
   },
+
+  // List card buku
   listCard: {
-    paddingHorizontal: 24, // Jarak daftar buku vertikal dari pinggir layar
+    paddingHorizontal: 24,
     paddingVertical: 10,
-    gap: 15, // Jarak antar kartu buku vertikal
+    gap: 15,
+
+    // Ruang bawah agar tidak tertutup tab
+    paddingBottom: 100,
   },
 });
 
-// ================= STYLING KHUSUS KATEGORI =================
+// ==========================================
+// STYLE KATEGORI
+// ==========================================
 
-const category = StyleSheet.create({
+const categoryStyles = StyleSheet.create({
+
+  // Style item kategori
   item: {
     paddingHorizontal: 16,
     paddingVertical: 10,
-    borderRadius: 25, // Membuat tombol kategori berbentuk lonjong (pill shape)
-    alignItems: 'center',
-    backgroundColor: colors.green(0.1), // Warna hijau sangat muda sebagai background tombol
+
+    // Membuat bentuk capsule
+    borderRadius: 25,
+
+    // Posisi isi
+    alignItems: "center",
+
+    // Background kategori
+    backgroundColor: colors.green(0.1),
   },
+
+  // Style text kategori
   title: {
-    fontFamily: 'Poppins-SemiBold',
+    fontFamily: "Poppins-SemiBold",
     fontSize: 14,
     lineHeight: 18,
-    color: colors.grey(), // Warna teks default
+    color: colors.grey(),
   },
 });
