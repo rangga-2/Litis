@@ -1,610 +1,403 @@
-// Mengimpor React dan useState untuk membuat state/data dinamis
-import React, { useState } from "react";
+// Mengimpor React dan beberapa hook bawaan React
+import React, { useState, useEffect } from "react";
 
-// Mengimpor komponen bawaan dari React Native
-import {
-  View, // Untuk membuat container/layout
+// Mengimpor komponen-komponen dari React Native
+import { 
+  View, // Untuk membuat container/tampilan
   Text, // Untuk menampilkan teks
-  TextInput, // Input teks
-  Pressable, // Tombol yang bisa ditekan
-  StyleSheet, // Untuk membuat style
+  TextInput, // Untuk input teks
+  TouchableOpacity, // Tombol yang bisa ditekan
+  StyleSheet, // Untuk membuat styling
   ScrollView, // Agar halaman bisa di-scroll
-  Alert // Untuk menampilkan popup alert
+  ActivityIndicator, // Loading spinner
+  StatusBar, // Mengatur status bar HP
+  Alert // Menampilkan popup alert
 } from "react-native";
 
-// Mengimpor icon dari lucide-react-native
-import {
-  ArrowLeft, // Icon panah kembali
-  BookOpen, // Icon buku
-  Image as ImageIcon // Icon gambar
-} from "lucide-react-native";
+// SafeAreaView agar tampilan aman dari notch/status bar
+import { SafeAreaView } from "react-native-safe-area-context";
 
-// Mengimpor hook navigation untuk berpindah halaman
-import { useNavigation } from "@react-navigation/native";
+// Icon panah kembali
+import { ChevronLeft } from "lucide-react-native";
 
-// =======================
-// PALETTE WARNA APLIKASI
-// =======================
+// Hook navigasi dari React Navigation
+import { useNavigation, useRoute } from "@react-navigation/native";
 
-// Membuat object warna agar konsisten
-const colors = {
-  // Warna biru utama aplikasi
-  blue: () => "#0284C7",
+// Import warna custom dari folder theme
+import { colors } from "../../assets/theme";
 
-  // Warna putih
-  white: () => "#FFFFFF",
+// Import axios untuk request API
+import axios from "axios";
 
-  // Warna hitam gelap
-  black: () => "#1E293B",
+// Komponen utama AddBookForm
+export default function AddBookForm() {
 
-  // Warna abu-abu dengan opacity/transparansi
-  grey: (opacity = 1) => `rgba(148, 163, 184, ${opacity})`,
-};
-
-// =======================
-// KOMPONEN FORM TAMBAH BUKU
-// =======================
-
-const AddBookForm = () => {
-
-  // Mengambil object navigation
+  // Mengambil fungsi navigasi
   const navigation = useNavigation();
 
-  // =======================
-  // DATA KATEGORI BUKU
-  // =======================
+  // Mengambil data route/halaman sebelumnya
+  const route = useRoute();
 
-  // Array kategori/genre buku
-  const dataCategory = [
-    { id: 1, name: "Fiksi" },
-    { id: 2, name: "Edukasi" },
-    { id: 3, name: "Sejarah" },
-    { id: 4, name: "Teknologi" },
-    { id: 5, name: "Misteri" },
-    { id: 6, name: "Sains" },
-    { id: 7, name: "Biografi" },
-    { id: 8, name: "Komik" },
-  ];
+  // State loading untuk menampilkan spinner saat proses simpan
+  const [loading, setLoading] = useState(false);
 
-  // =======================
-  // STATE DATA BUKU
-  // =======================
+  // Mengambil data buku yang dikirim dari halaman sebelumnya
+  // Jika ada data berarti mode edit
+  const editModeData = route.params?.editBookData;
 
-  // State untuk menyimpan data input user
-  const [bookData, setBookData] = useState({
+  // State untuk menyimpan input judul buku
+  const [judul, setJudul] = useState("");
 
-    // Judul buku
-    title: "",
+  // State untuk menyimpan input penulis
+  const [penulis, setPenulis] = useState("");
 
-    // Nama penulis
-    author: "",
+  // State untuk menyimpan input kategori
+  const [kategori, setKategori] = useState("");
 
-    // Sinopsis buku
-    synopsis: "",
+  // State untuk menyimpan deskripsi buku
+  const [deskripsi, setDeskripsi] = useState("");
 
-    // Jumlah halaman
-    pages: "",
+  // State untuk menyimpan URL gambar cover
+  const [coverImage, setCoverImage] = useState("");
 
-    // Kategori buku
-    category: {},
+  // useEffect akan berjalan ketika editModeData berubah
+  useEffect(() => {
 
-    // URL gambar buku
-    image: "",
-  });
+    // Jika data edit tersedia
+    if (editModeData) {
 
-  // =======================
-  // FUNGSI HANDLE INPUT
-  // =======================
+      // Mengisi input dengan data lama buku
+      setJudul(editModeData.judul || "");
+      setPenulis(editModeData.penulis || "");
+      setKategori(editModeData.kategori || "");
+      setDeskripsi(editModeData.deskripsi || "");
+      setCoverImage(editModeData.cover_image || "");
+    }
 
-  // Fungsi untuk mengubah isi state
-  const handleChange = (key, value) => {
+  }, [editModeData]);
 
-    // Update state lama dengan data baru
-    setBookData({
+  // Fungsi untuk menyimpan data buku
+  const handleSaveData = async () => {
 
-      // Menyalin data sebelumnya
-      ...bookData,
+    // Validasi jika input wajib kosong
+    if (!judul || !penulis || !kategori) {
 
-      // Mengubah field tertentu
-      [key]: value,
-    });
-  };
-
-  // =======================
-  // FUNGSI SIMPAN DATA
-  // =======================
-
-  const handleSave = () => {
-
-    // Validasi input wajib
-    // Jika judul, penulis, atau kategori kosong
-    if (!bookData.title || !bookData.author || !bookData.category.id) {
-
-      // Menampilkan alert error
-      Alert.alert(
-        "Error",
-        "Mohon lengkapi judul, penulis, dan genre buku!"
-      );
+      // Menampilkan alert peringatan
+      Alert.alert("Peringatan", "Judul, Penulis, dan Kategori wajib diisi!");
 
       // Menghentikan proses
       return;
     }
 
-    // =======================
-    // MEMBUAT OBJECT BUKU BARU
-    // =======================
+    // Mengaktifkan loading
+    setLoading(true);
 
-    const newBook = {
+    try {
 
-      // Mengambil semua data dari state
-      ...bookData,
+      // Jika mode edit
+      if (editModeData) {
 
-      // Membuat ID unik berdasarkan waktu sekarang
-      id: Date.now().toString(),
+        // Request PUT untuk update data buku berdasarkan ID
+        await axios.put(
+          `https://6a09b3d4e7e3f433d4835949.mockapi.io/Buku/${editModeData.id}`,
+          {
+            judul: judul,
+            penulis: penulis,
+            kategori: kategori,
+            deskripsi: deskripsi,
+            cover_image: coverImage,
+          }
+        );
 
-      // Mengubah category menjadi string nama kategori
-      category: bookData.category.name,
+        // Alert sukses edit
+        Alert.alert("Sukses", "Informasi buku berhasil diperbarui!");
 
-      // Rating default buku baru
-      rating: "0.0",
+        // Kembali 2 halaman
+        navigation.pop(2);
 
-      // Jika halaman diisi maka tambahkan tulisan Halaman
-      pages: bookData.pages
-        ? `${bookData.pages} Halaman`
-        : "0 Halaman",
+      } else {
 
-      // Jika gambar kosong gunakan gambar default
-      image:
-        bookData.image ||
-        "https://images.unsplash.com/photo-1543004218-ee141104308e?w=500",
-    };
+        // Jika mode tambah buku baru
 
-    // =======================
-    // NAVIGASI KE HOME
-    // =======================
+        // Request POST untuk menambah data buku
+        await axios.post(
+          "https://6a09b3d4e7e3f433d4835949.mockapi.io/Buku",
+          {
+            judul: judul,
+            penulis: penulis,
+            kategori: kategori,
+            deskripsi: deskripsi,
+            cover_image: coverImage,
+          }
+        );
 
-    // Pindah ke MainApp -> Home
-    navigation.navigate("MainApp", {
+        // Alert sukses tambah buku
+        Alert.alert("Sukses", "Buku baru berhasil ditambahkan ke Litis!");
 
-      // Tujuan screen
-      screen: "Home",
+        // Kembali ke halaman sebelumnya
+        navigation.goBack();
+      }
 
-      // Mengirim data buku baru
-      params: { newBookData: newBook },
-    });
+    } catch (error) {
+
+      // Menampilkan error di console
+      console.error(error);
+
+      // Alert jika gagal request API
+      Alert.alert("Error", "Gagal memproses data ke server API.");
+
+    } finally {
+
+      // Mematikan loading
+      setLoading(false);
+    }
   };
 
-  // =======================
-  // TAMPILAN UI
-  // =======================
-
+  // Tampilan utama aplikasi
   return (
 
-    // Container utama
-    <View style={styles.container}>
+    // SafeAreaView agar aman dari notch HP
+    <SafeAreaView style={styles.container}>
 
-      {/* ================= HEADER ================= */}
+      {/* Mengatur warna status bar */}
+      <StatusBar
+        barStyle="dark-content"
+        backgroundColor={colors.white()}
+      />
 
+      {/* Header halaman */}
       <View style={styles.header}>
 
         {/* Tombol kembali */}
-        <Pressable
+        <TouchableOpacity
           onPress={() => navigation.goBack()}
-          style={styles.backBtn}
+          style={styles.navButton}
         >
 
           {/* Icon panah kiri */}
-          <ArrowLeft color={colors.black()} size={24} />
-        </Pressable>
+          <ChevronLeft color={colors.black()} size={28} />
+
+        </TouchableOpacity>
 
         {/* Judul header */}
-        <View
-          style={{
-            flex: 1,
-            alignItems: "center",
-            marginRight: 40
-          }}
-        >
+        <Text style={styles.headerTitle}>
 
-          {/* Text judul */}
-          <Text style={styles.headerTitle}>
-            Tambah Koleksi Buku
-          </Text>
-        </View>
+          {/* Judul berubah sesuai mode */}
+          {editModeData
+            ? "Edit Informasi Buku"
+            : "Tambah Buku Baru"}
+
+        </Text>
+
+        {/* Spacer kanan agar header seimbang */}
+        <View style={{ width: 28 }} />
+
       </View>
 
-      {/* ================= SCROLLVIEW ================= */}
-
+      {/* ScrollView agar bisa di-scroll */}
       <ScrollView
-
-        // Menyembunyikan scrollbar
+        contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
-
-        // Style isi scroll
-        contentContainerStyle={styles.scrollContainer}
       >
 
-        {/* ================= INPUT JUDUL ================= */}
+        {/* Input Judul Buku */}
+        <View style={styles.inputGroup}>
 
-        <View style={textInput.borderDashed}>
-
-          <TextInput
-
-            // Placeholder input
-            placeholder="Judul Buku"
-
-            // Value dari state
-            value={bookData.title}
-
-            // Saat text berubah
-            onChangeText={(text) =>
-              handleChange("title", text)
-            }
-
-            // Warna placeholder
-            placeholderTextColor={colors.grey(0.6)}
-
-            // Style input
-            style={textInput.title}
-          />
-        </View>
-
-        {/* ================= INPUT PENULIS ================= */}
-
-        <View style={textInput.borderDashed}>
-
-          <TextInput
-            placeholder="Nama Penulis"
-
-            value={bookData.author}
-
-            onChangeText={(text) =>
-              handleChange("author", text)
-            }
-
-            placeholderTextColor={colors.grey(0.6)}
-
-            style={textInput.content}
-          />
-        </View>
-
-        {/* ================= INPUT HALAMAN ================= */}
-
-        <View style={textInput.borderDashed}>
-
-          {/* Layout horizontal */}
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 8
-            }}
-          >
-
-            {/* Icon buku */}
-            <BookOpen
-              size={18}
-              color={colors.grey(0.6)}
-            />
-
-            {/* Input jumlah halaman */}
-            <TextInput
-
-              placeholder="Jumlah Halaman (Contoh: 240)"
-
-              value={bookData.pages}
-
-              // Keyboard angka
-              keyboardType="numeric"
-
-              onChangeText={(text) =>
-                handleChange("pages", text)
-              }
-
-              placeholderTextColor={colors.grey(0.6)}
-
-              style={[
-                textInput.content,
-                { flex: 1 }
-              ]}
-            />
-          </View>
-        </View>
-
-        {/* ================= INPUT SINOPSIS ================= */}
-
-        <View
-          style={[
-            textInput.borderDashed,
-            { minHeight: 180 }
-          ]}
-        >
-
-          <TextInput
-
-            placeholder="Tulis sinopsis buku secara lengkap di sini agar bisa di-scroll di halaman detail..."
-
-            value={bookData.synopsis}
-
-            onChangeText={(text) =>
-              handleChange("synopsis", text)
-            }
-
-            placeholderTextColor={colors.grey(0.6)}
-
-            // Input multi baris
-            multiline
-
-            // Text mulai dari atas
-            textAlignVertical="top"
-
-            style={textInput.content}
-          />
-        </View>
-
-        {/* ================= INPUT GAMBAR ================= */}
-
-        <View style={textInput.borderDashed}>
-
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 8
-            }}
-          >
-
-            {/* Icon gambar */}
-            <ImageIcon
-              size={18}
-              color={colors.grey(0.6)}
-            />
-
-            {/* Input URL gambar */}
-            <TextInput
-
-              placeholder="URL Gambar Sampul Buku"
-
-              value={bookData.image}
-
-              onChangeText={(text) =>
-                handleChange("image", text)
-              }
-
-              placeholderTextColor={colors.grey(0.6)}
-
-              style={[
-                textInput.content,
-                { flex: 1 }
-              ]}
-            />
-          </View>
-        </View>
-
-        {/* ================= PILIH KATEGORI ================= */}
-
-        <View style={textInput.borderDashed}>
-
-          {/* Judul kategori */}
-          <Text style={categoryStyle.title}>
-            Pilih Genre Buku
+          <Text style={styles.label}>
+            Judul Buku
           </Text>
 
-          {/* Container kategori */}
-          <View style={categoryStyle.container}>
+          <TextInput
+            style={styles.input}
+            placeholder="Masukkan judul buku"
+            value={judul}
+            onChangeText={setJudul}
+          />
 
-            {/* Loop semua kategori */}
-            {dataCategory.map((item, index) => {
-
-              // Mengecek apakah kategori aktif
-              const isActive =
-                item.id === bookData.category.id;
-
-              // Warna background aktif/tidak
-              const bgColor = isActive
-                ? colors.blue()
-                : colors.grey(0.1);
-
-              // Warna text aktif/tidak
-              const textColor = isActive
-                ? colors.white()
-                : colors.grey(0.8);
-
-              return (
-
-                // Tombol kategori
-                <Pressable
-                  key={index}
-
-                  onPress={() =>
-                    handleChange("category", {
-                      id: item.id,
-                      name: item.name
-                    })
-                  }
-
-                  style={[
-                    categoryStyle.item,
-                    { backgroundColor: bgColor }
-                  ]}
-                >
-
-                  {/* Nama kategori */}
-                  <Text
-                    style={[
-                      categoryStyle.name,
-                      { color: textColor }
-                    ]}
-                  >
-                    {item.name}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
         </View>
+
+        {/* Input Penulis */}
+        <View style={styles.inputGroup}>
+
+          <Text style={styles.label}>
+            Penulis
+          </Text>
+
+          <TextInput
+            style={styles.input}
+            placeholder="Nama penulis/pengarang"
+            value={penulis}
+            onChangeText={setPenulis}
+          />
+
+        </View>
+
+        {/* Input Kategori */}
+        <View style={styles.inputGroup}>
+
+          <Text style={styles.label}>
+            Kategori
+          </Text>
+
+          <TextInput
+            style={styles.input}
+            placeholder="Contoh: Edukasi, Fiksi, Teknologi"
+            value={kategori}
+            onChangeText={setKategori}
+          />
+
+        </View>
+
+        {/* Input URL Cover Buku */}
+        <View style={styles.inputGroup}>
+
+          <Text style={styles.label}>
+            URL Gambar Sampul
+          </Text>
+
+          <TextInput
+            style={styles.input}
+            placeholder="https://link-gambar.com/image.jpg"
+            value={coverImage}
+            onChangeText={setCoverImage}
+          />
+
+        </View>
+
+        {/* Input Deskripsi Buku */}
+        <View style={styles.inputGroup}>
+
+          <Text style={styles.label}>
+            Sinopsis / Deskripsi
+          </Text>
+
+          <TextInput
+            style={[styles.input, styles.textArea]}
+            placeholder="Tulis sinopsis singkat buku di sini..."
+            value={deskripsi}
+            onChangeText={setDeskripsi}
+            multiline={true}
+            numberOfLines={4}
+          />
+
+        </View>
+
+        {/* Tombol Simpan */}
+        <TouchableOpacity
+          style={styles.submitButton}
+          onPress={handleSaveData}
+          disabled={loading}
+        >
+
+          {/* Jika loading tampil spinner */}
+          {loading ? (
+
+            <ActivityIndicator color={colors.white()} />
+
+          ) : (
+
+            // Jika tidak loading tampil teks tombol
+            <Text style={styles.submitButtonText}>
+
+              {/* Teks tombol berubah sesuai mode */}
+              {editModeData
+                ? "Perbarui Buku"
+                : "Simpan ke Litis"}
+
+            </Text>
+          )}
+
+        </TouchableOpacity>
+
       </ScrollView>
 
-      {/* ================= TOMBOL SIMPAN ================= */}
-
-      <View style={styles.bottomBar}>
-
-        <Pressable
-
-          // Efek opacity saat ditekan
-          style={({ pressed }) => [
-            styles.button,
-            { opacity: pressed ? 0.8 : 1 }
-          ]}
-
-          // Saat tombol ditekan
-          onPress={handleSave}
-        >
-
-          {/* Text tombol */}
-          <Text style={styles.buttonLabel}>
-            Simpan Koleksi
-          </Text>
-        </Pressable>
-      </View>
-    </View>
+    </SafeAreaView>
   );
-};
+}
 
-// Export komponen agar bisa dipakai di file lain
-export default AddBookForm;
-
-// =======================
-// STYLE UTAMA
-// =======================
-
+// Styling komponen
 const styles = StyleSheet.create({
 
-  // Style container utama
+  // Container utama
   container: {
     flex: 1,
-    backgroundColor: colors.white()
+    backgroundColor: colors.white(),
   },
 
-  // Style header
+  // Header halaman
   header: {
-    paddingHorizontal: 24,
     flexDirection: "row",
     alignItems: "center",
-    height: 60,
-    backgroundColor: colors.white(),
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: colors.grey(0.1),
+    borderColor: "#F0F0F0",
   },
 
-  // Style judul header
+  // Styling tombol navigasi
+  navButton: {
+    padding: 4,
+  },
+
+  // Styling judul header
   headerTitle: {
-    fontFamily: "Poppins-Bold",
-    fontSize: 18,
-    color: colors.black()
-  },
-
-  // Style tombol back
-  backBtn: {
-    padding: 4
-  },
-
-  // Style isi scrollview
-  scrollContainer: {
-    paddingHorizontal: 24,
-    paddingVertical: 20,
-    gap: 15
-  },
-
-  // Style bottom bar
-  bottomBar: {
-    backgroundColor: colors.white(),
-    paddingHorizontal: 24,
-    paddingVertical: 15,
-    borderTopWidth: 1,
-    borderTopColor: colors.grey(0.1),
-  },
-
-  // Style tombol simpan
-  button: {
-    backgroundColor: colors.blue(),
-    paddingVertical: 14,
-    borderRadius: 12,
-    alignItems: "center"
-  },
-
-  // Style text tombol
-  buttonLabel: {
-    fontSize: 16,
-    fontFamily: "Poppins-Bold",
-    color: colors.white()
-  },
-});
-
-// =======================
-// STYLE INPUT
-// =======================
-
-const textInput = StyleSheet.create({
-
-  // Border dashed input
-  borderDashed: {
-    borderStyle: "dashed",
-    borderWidth: 1,
-    borderRadius: 10,
-    padding: 12,
-    borderColor: colors.grey(0.3),
-    backgroundColor: "#FBFDFF",
-  },
-
-  // Style input judul
-  title: {
-    fontSize: 18,
     fontFamily: "Poppins-SemiBold",
+    fontSize: 18,
     color: colors.black(),
-    padding: 0
   },
 
-  // Style input biasa
-  content: {
+  // Container isi scroll
+  scrollContent: {
+    padding: 24,
+  },
+
+  // Group setiap input
+  inputGroup: {
+    marginBottom: 20,
+  },
+
+  // Label input
+  label: {
+    fontFamily: "Poppins-SemiBold",
+    fontSize: 14,
+    color: colors.black(),
+    marginBottom: 8,
+  },
+
+  // Styling input
+  input: {
+    borderWidth: 1,
+    borderColor: "#D1D5DB",
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
     fontSize: 14,
     fontFamily: "Poppins-Regular",
     color: colors.black(),
-    padding: 0
-  },
-});
-
-// =======================
-// STYLE KATEGORI
-// =======================
-
-const categoryStyle = StyleSheet.create({
-
-  // Judul kategori
-  title: {
-    fontSize: 13,
-    fontFamily: "Poppins-SemiBold",
-    color: colors.black(),
-    marginBottom: 10
+    backgroundColor: "#F9FAFB",
   },
 
-  // Container kategori
-  container: {
-    flexWrap: "wrap",
-    flexDirection: "row",
-    gap: 8
+  // Styling textarea
+  textArea: {
+    height: 120,
+    textAlignVertical: "top",
   },
 
-  // Item kategori
-  item: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20
+  // Tombol submit
+  submitButton: {
+    backgroundColor: colors.green(),
+    borderRadius: 12,
+    paddingVertical: 14,
+    alignItems: "center",
+    marginTop: 10,
+    elevation: 3,
   },
 
-  // Text kategori
-  name: {
-    fontSize: 11,
-    fontFamily: "Poppins-Medium"
+  // Teks tombol submit
+  submitButtonText: {
+    fontFamily: "Poppins-Bold",
+    fontSize: 16,
+    color: colors.white(),
   },
 });

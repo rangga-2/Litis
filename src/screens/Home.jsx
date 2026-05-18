@@ -11,16 +11,16 @@ import {
   View, // Untuk membuat layout/container
   StatusBar, // Untuk mengatur status bar HP
   TouchableOpacity, // Tombol yang bisa ditekan
-  FlatList // Untuk menampilkan list data
+  FlatList, // Untuk menampilkan list data
+  Image // Untuk menampilkan foto profil
 } from "react-native";
 
 // SafeAreaView agar aman dari notch/status bar
 import { SafeAreaView } from "react-native-safe-area-context";
 
-// Mengimpor icon dari lucide-react-native
+// Mengimpor icon dari lucide-react-native (Bell sudah dihapus)
 import {
   BookOpen, // Icon buku
-  Bell, // Icon lonceng
   Plus // Icon tambah
 } from "lucide-react-native";
 
@@ -279,11 +279,20 @@ export default function Home({ route }) {
             />
           </TouchableOpacity>
 
-          {/* Icon notifikasi */}
-          <Bell
-            color={colors.black()}
-            size={24}
-          />
+          {/* ============================================== */}
+          {/* TOMBOL FOTO PROFIL                             */}
+          {/* ============================================== */}
+          <TouchableOpacity
+            onPress={() => navigation.navigate("Profile")} // Pastikan nama route ini sesuai di navigasi kamu
+            activeOpacity={0.8}
+          >
+            <Image
+              // Ganti link ini dengan foto user sungguhan jika sudah ada datanya
+              source={{ uri: "https://i.pravatar.cc/150?img=11" }} 
+              style={styles.profileImage}
+            />
+          </TouchableOpacity>
+
         </View>
       </View>
 
@@ -380,6 +389,18 @@ const styles = StyleSheet.create({
 
     // Blur bayangan
     shadowRadius: 2,
+  },
+
+  // ==============================================
+  // STYLE FOTO PROFIL
+  // ==============================================
+  profileImage: {
+    width: 32,
+    height: 32,
+    borderRadius: 16, // Agar bulat sempurna
+    backgroundColor: colors.grey(), // Warna background default
+    borderWidth: 1,
+    borderColor: colors.green(0.3) // Menggunakan warna green dari theme
   },
 
   // Container kategori

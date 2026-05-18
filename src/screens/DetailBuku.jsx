@@ -1,20 +1,23 @@
-// Mengimpor komponen dan fungsi dari React Native
+// Mengimpor komponen-komponen dari React Native
 import {
-  StyleSheet, // Untuk membuat style
+  StyleSheet, // Untuk membuat styling
   Text, // Untuk menampilkan teks
-  View, // Untuk membuat container/layout
+  View, // Sebagai container/tampilan
   TouchableOpacity, // Tombol yang bisa ditekan
   Image, // Untuk menampilkan gambar
   Animated, // Untuk membuat animasi
+  ActivityIndicator, // Loading spinner
+  Alert, // Popup alert
 } from "react-native";
 
-// SafeAreaView agar tampilan aman dari notch/statusbar
+// SafeAreaView agar tampilan aman dari notch/status bar
 import { SafeAreaView } from "react-native-safe-area-context";
 
-// Mengimpor React dan hooks
+// Mengimpor React dan hook bawaan React
 import React, {
   useState, // Untuk state/data dinamis
-  useRef // Untuk menyimpan referensi
+  useRef, // Untuk menyimpan referensi
+  useEffect // Untuk menjalankan efek saat komponen dibuka
 } from "react";
 
 // Mengimpor icon dari lucide-react-native
@@ -23,142 +26,279 @@ import {
   Bookmark, // Icon bookmark
   Share2, // Icon share
   MoreVertical, // Icon titik tiga
-  Star, // Icon bintang
+  Star, // Icon bintang/rating
   BookOpen, // Icon buku
+  Trash2, // Icon hapus
+  Edit, // Icon edit
 } from "lucide-react-native";
 
-// Mengimpor navigation
+// Mengambil fungsi navigasi
 import { useNavigation } from "@react-navigation/native";
 
-// Mengimpor data daftar buku
+// Mengimpor data buku lokal
 import { BookList } from "../Data/books";
 
-// =======================
-// KOMPONEN DETAIL BUKU
-// =======================
+// Mengimpor warna custom
+import { colors } from "../../assets/theme";
 
+// Mengimpor axios untuk request API
+import axios from "axios";
+
+// Komponen utama DetailBuku
 const DetailBuku = ({ route }) => {
 
   // Mengambil parameter dari halaman sebelumnya
-  const { bookId, item } = route.params || {};
+  const { bookId, item, isFromAPI } = route.params || {};
 
-  // Mengambil object navigation
+  // Mengambil fungsi navigasi
   const navigation = useNavigation();
+
+  // State untuk menyimpan data buku yang dipilih
+  const [selectedBook, setSelectedBook] = useState(null);
+
+  // State loading
+  const [loading, setLoading] = useState(true);
+
+  // Menentukan apakah buku berasal dari lokal atau API
+  const [isLocalBook, setIsLocalBook] = useState(!isFromAPI);
 
   // State bookmark
   const [isBookmarked, setIsBookmarked] = useState(false);
 
-  // Membuat animated value untuk scroll
+  // State animasi scroll
   const scrollY = useRef(new Animated.Value(0)).current;
 
-  // =======================
-  // ANIMASI HEADER
-  // =======================
+  // useEffect berjalan saat halaman dibuka
+  useEffect(() => {
 
-  // Membatasi nilai scroll untuk header
-  const diffClampHeader = Animated.diffClamp(
-    scrollY,
-    0,
-    52
-  );
+    // FUNGSI UNTUK MENGAMBIL DATA DARI MOCKAPI
+    const getDetailFromAPI = async () => {
 
-  // Interpolasi animasi header
-  const headerY = diffClampHeader.interpolate({
+      try {
 
-    // Nilai input scroll
-    inputRange: [0, 52],
+        // Request GET ke MockAPI berdasarkan ID buku
+        const response = await axios.get(
+          `https://6a09b3d4e7e3f433d4835949.mockapi.io/Buku/${bookId}`
+        );
 
-    // Output animasi
-    outputRange: [0, -52],
-  });
+        // Menyimpan data buku dari API
+        setSelectedBook(response.data);
 
-  // =======================
-  // ANIMASI BOTTOM BAR
-  // =======================
+        // Menandai bahwa buku bukan buku lokal
+        setIsLocalBook(false);
 
-  // Membatasi nilai scroll untuk bottom bar
-  const diffClampBottom = Animated.diffClamp(
-    scrollY,
-    0,
-    85
-  );
+      } catch (error) {
 
-  // Interpolasi animasi bottom bar
-  const bottomBarY = diffClampBottom.interpolate({
-    inputRange: [0, 85],
-    outputRange: [0, 85],
-  });
+        // Menampilkan error di console
+        console.error(error);
 
-  // =======================
-  // MENCARI DATA BUKU
-  // =======================
+        // Menampilkan alert error
+        Alert.alert("Error", "Gagal memuat data dari server API.");
 
-  // Jika ada item langsung gunakan item
-  // Jika tidak cari berdasarkan ID
-  const selectedBook =
-    item ||
-    BookList.find((book) => book.id === bookId);
+      } finally {
 
-  // =======================
-  // FUNGSI BOOKMARK
-  // =======================
+        // Mematikan loading
+        setLoading(false);
+      }
+    };
 
-  const toggleBookmark = () => {
+    // FUNGSI UNTUK MENGAMBIL DATA BUKU LOKAL
+    const checkLocalData = () => {
 
-    // Mengubah status bookmark
-    setIsBookmarked(!isBookmarked);
+      // Mencari buku berdasarkan ID
+      const localBook =
+        item ||
+        BookList.find(
+          (b) => b.id?.toString() === bookId?.toString()
+        );
+
+      // Jika buku ditemukan
+      if (localBook) {
+
+        // Menyimpan data buku lokal
+        setSelectedBook({
+
+          // ID buku
+          id: localBook.id,
+
+          // Judul buku
+          judul: localBook.title,
+
+          // Nama penulis
+          penulis: localBook.author,
+
+          // Kategori buku
+          kategori: localBook.category,
+
+          // URL gambar cover
+          cover_image: localBook.image,
+
+          // Sinopsis buku
+          deskripsi: localBook.synopsis,
+
+          // Penanda buku lokal
+          isLocal: true
+        });
+
+        // Menandai bahwa buku berasal dari lokal
+        setIsLocalBook(true);
+      }
+
+      // Mematikan loading
+      setLoading(false);
+    };
+
+    // LOGIKA PENENTU SUMBER DATA
+
+    // Jika data berasal dari API
+    if (isFromAPI) {
+
+      // Ambil data dari API
+      getDetailFromAPI();
+
+    } else {
+
+      // Ambil data lokal
+      checkLocalData();
+    }
+
+  }, [bookId, item, isFromAPI]);
+
+  // FUNGSI DELETE DATA BUKU
+  const handleDeleteBuku = () => {
+
+    // Menampilkan popup konfirmasi
+    Alert.alert(
+      "Hapus Buku",
+
+      // Pesan konfirmasi
+      `Yakin ingin menghapus buku "${selectedBook?.judul}"?`,
+
+      // Tombol-tombol alert
+      [
+
+        // Tombol batal
+        {
+          text: "Batal",
+          style: "cancel"
+        },
+
+        // Tombol hapus
+        {
+          text: "Hapus",
+          style: "destructive",
+
+          // Fungsi saat tombol hapus ditekan
+          onPress: async () => {
+
+            try {
+
+              // Menampilkan loading
+              setLoading(true);
+
+              // Request DELETE ke API
+              await axios.delete(
+                `https://6a09b3d4e7e3f433d4835949.mockapi.io/Buku/${bookId}`
+              );
+
+              // Alert sukses
+              Alert.alert("Sukses", "Buku berhasil dihapus.");
+
+              // Kembali ke halaman sebelumnya
+              navigation.goBack();
+
+            } catch (error) {
+
+              // Menampilkan error di console
+              console.error(error);
+
+              // Menampilkan alert gagal
+              Alert.alert("Error", "Gagal menghapus data.");
+
+              // Mematikan loading
+              setLoading(false);
+            }
+          }
+        }
+      ]
+    );
   };
 
-  // =======================
-  // DATA SINOPSIS BUKU
-  // =======================
+  // MEMBATASI NILAI ANIMASI HEADER
+  const diffClampHeader =
+    Animated.diffClamp(scrollY, 0, 90);
 
-  // Object sinopsis berdasarkan ID buku
+  // Animasi header naik saat scroll
+  const headerY =
+    diffClampHeader.interpolate({
+      inputRange: [0, 90],
+      outputRange: [0, -90]
+    });
+
+  // Membatasi animasi bottom bar
+  const diffClampBottom =
+    Animated.diffClamp(scrollY, 0, 85);
+
+  // Animasi bottom bar turun saat scroll
+  const bottomBarY =
+    diffClampBottom.interpolate({
+      inputRange: [0, 85],
+      outputRange: [0, 85]
+    });
+
+  // Fungsi toggle bookmark
+  const toggleBookmark = () =>
+    setIsBookmarked(!isBookmarked);
+
+  // Kumpulan sinopsis bawaan
   const kumpulanSinopsis = {
 
-    // Buku ID 1
+    // Sinopsis buku ID 1
     "1":
-      "Laskar Pelangi mengikuti kisah sepuluh murid di sekolah dasar Muhammadiyah di Belitung yang berjuang melawan kemiskinan dan keterbatasan untuk mendapatkan pendidikan. Melalui mata Ikal, kita melihat dedikasi luar biasa dari Bu Muslimah dan Pak Harfan dalam mengajar anak-anak yang penuh semangat mimpi, seperti Lintang sang jenius matematika dan Mahar yang berjiwa seni tinggi.\n\nKisah ini bukan sekadar tentang sekolah, melainkan sebuah perjuangan emosional tentang persahabatan sejati, harapan yang tak pernah padam, dan keberanian untuk menentang nasib. Ikal dan teman-temannya membuktikan bahwa semangat untuk belajar bisa mengalahkan segala rintangan fisik dan ekonomi yang menghadang mereka di desa terpencil Belitung.",
+      "Laskar Pelangi mengikuti kisah sepuluh murid di sekolah dasar Muhammadiyah di Belitung...",
 
-    // Buku ID 2
+    // Sinopsis buku ID 2
     "2":
-      "Algoritma Pemrograman menyajikan konsep dasar hingga lanjutan dalam menyusun langkah-langkah logis untuk memecahkan masalah melalui komputer. Buku ini membedah berbagai struktur data, logika percabangan, perulangan, hingga optimasi kode agar berjalan efisien. Fokus utamanya adalah melatih cara berpikir komputasional bagi para pengembang perangkat lunas pemula maupun profesional.\n\nDengan penjelasan yang sistematis, pembaca akan dipandu untuk memahami bagaimana sebuah algoritma bekerja di balik layar aplikasi populer, serta cara mengimplementasikannya ke dalam berbagai bahasa pemrograman modern. Buku ini merupakan pondasi wajib bagi siapa saja yang ingin mendalami dunia informatika dan rekayasa perangkat lunak.",
+      "Algoritma Pemrograman menyajikan konsep dasar hingga lanjutan...",
 
-    // Buku ID 3
+    // Sinopsis buku ID 3
     "3":
-      "Sherlock Holmes: A Study in Scarlet (Penelusuran Benang Merah) merupakan debut ikonik dari detektif paling terkenal di dunia. Kisah ini dimulai dengan pertemuan pertama antara Dr. John Watson dan Sherlock Holmes di London. Penyelidikan bermula saat ditemukan sesosok mayat di sebuah rumah kosong dengan kata 'RACHE' tertulis dalam darah di dinding samping mayat tersebut.\n\nMelalui metode deduksi yang unik, Holmes mengungkap latar belakang balas dendam yang melintasi benua dari Amerika hingga Inggris. Buku ini tidak hanya menyajikan misteri pembunuhan yang rumit, tetapi juga memperkenalkan gaya investigasi ilmiah yang mengubah wajah sastra detektif selamanya.",
+      "Sherlock Holmes: A Study in Scarlet merupakan debut ikonik...",
 
-    // Buku ID 4
+    // Sinopsis buku ID 4
     "4":
-      "Sejarah Dunia yang Disembunyikan mengajak pembaca menelusuri narasi alternatif dari sejarah manusia yang seringkali luput dari buku teks sekolah. Jonathan Black membedah pengetahuan esoteris, kepercayaan kuno, dan masyarakat rahasia yang telah membentuk jalannya peradaban dari balik layar sejak zaman Mesir Kuno hingga era modern.\n\nBuku ini memberikan perspektif berbeda tentang mitologi, filsafat, dan simbol-simbol tersembunyi yang tertanam dalam budaya kita. Dengan cakupan riset yang luas, penulis mengajak kita mempertanyakan kembali apa yang kita anggap sebagai fakta sejarah dan melihat benang merah mistis yang menghubungkan tokoh-tokoh besar dunia sepanjang masa.",
+      "Sejarah Dunia yang Disembunyikan mengajak pembaca menelusuri...",
 
-    // Buku ID 5
+    // Sinopsis buku ID 5
     "5":
-      "Atomic Habits memberikan strategi praktis untuk membangun kebiasaan baik dan menghilangkan kebiasaan buruk dengan memanfaatkan perubahan kecil yang konsisten sebesar satu persen setiap hari. James Clear menjelaskan bahwa perubahan besar dalam hidup bukanlah hasil dari satu tindakan heroik, melainkan sistem kecil yang dirancang untuk mendukung identitas baru kita.\n\nMelalui empat kaidah perubahan perilaku—menjadikannya terlihat, menarik, mudah, dan memuaskan—buku ini menawarkan cara ilmiah agar kita tidak lagi bergantung pada motivasi sesaat. Ini adalah panduan esensial bagi siapa pun yang ingin meningkatkan produktivitas, kesehatan, dan kebahagiaan jangka panjang melalui disiplin yang terukur.",
+      "Atomic Habits memberikan strategi praktis untuk membangun kebiasaan..."
   };
 
-  // =======================
-  // SINOPSIS DEFAULT
-  // =======================
+  // Jika loading tampil spinner
+  if (loading) {
 
-  // Jika buku tidak punya sinopsis khusus
-  const defaultSinopsis =
-    selectedBook?.synopsis ||
-    `Buku berjudul "${selectedBook?.title}" ini menyajikan wawasan mendalam mengenai topik yang diangkat oleh penulisnya. Melalui narasi yang tertata dan data yang akurat, pembaca akan dipandu untuk memahami inti dari setiap bab secara komprehensif. Karya ini sangat direkomendasikan bagi mereka yang ingin memperluas cakrawala berpikir dalam bidangnya masing-masing.`;
+    return (
 
-  // =======================
-  // VALIDASI BUKU
-  // =======================
+      <View style={styles.errorContainer}>
+
+        {/* Loading spinner */}
+        <ActivityIndicator
+          size="large"
+          color="#08bb64"
+        />
+
+      </View>
+    );
+  }
 
   // Jika buku tidak ditemukan
   if (!selectedBook) {
 
     return (
 
-      // Tampilan error
       <SafeAreaView style={styles.errorContainer}>
 
-        {/* Text error */}
+        {/* Pesan buku tidak ditemukan */}
         <Text>Buku tidak ditemukan</Text>
 
         {/* Tombol kembali */}
@@ -166,41 +306,49 @@ const DetailBuku = ({ route }) => {
           onPress={() => navigation.goBack()}
         >
 
-          {/* Text tombol */}
           <Text
             style={{
-              color: "#0284C7",
+              color: "#08bb64",
               marginTop: 10
             }}
           >
             Kembali
           </Text>
+
         </TouchableOpacity>
+
       </SafeAreaView>
     );
   }
 
-  // Mengambil sinopsis berdasarkan ID buku
-  const teksSinopsis =
-    kumpulanSinopsis[selectedBook.id] ||
-    defaultSinopsis;
+  // Menentukan sinopsis yang akan ditampilkan
+  const teksSinopsis = isLocalBook
 
-  // =======================
-  // UI HALAMAN
-  // =======================
+    // Jika buku lokal
+    ? (
+        kumpulanSinopsis[selectedBook.id]
+        || selectedBook.deskripsi
+      )
 
+    // Jika buku API
+    : (
+        selectedBook.deskripsi
+        || "Tidak ada deskripsi sinopsis untuk buku baru ini."
+      );
+
+  // Tampilan utama aplikasi
   return (
 
-    // Container utama
     <SafeAreaView style={styles.container}>
 
-      {/* ================= HEADER ================= */}
-
+      {/* HEADER */}
       <Animated.View
         style={[
           styles.header,
           {
-            transform: [{ translateY: headerY }]
+            transform: [
+              { translateY: headerY }
+            ]
           }
         ]}
       >
@@ -210,35 +358,55 @@ const DetailBuku = ({ route }) => {
           onPress={() => navigation.goBack()}
         >
 
-          {/* Icon panah */}
+          {/* Icon panah kiri */}
           <ArrowLeft
             color="#64748B"
             size={24}
           />
+
         </TouchableOpacity>
 
         {/* Container icon kanan */}
         <View style={styles.headerRight}>
 
           {/* Icon share */}
-          <Share2 color="#64748B" size={24} />
+          <Share2
+            color="#64748B"
+            size={24}
+          />
 
-          {/* Icon menu */}
+          {/* Tombol delete hanya muncul untuk buku API */}
+          {!isLocalBook && (
+
+            <TouchableOpacity
+              onPress={handleDeleteBuku}
+            >
+
+              <Trash2
+                color="red"
+                size={24}
+              />
+
+            </TouchableOpacity>
+          )}
+
+          {/* Icon titik tiga */}
           <MoreVertical
             color="#64748B"
             size={24}
           />
+
         </View>
+
       </Animated.View>
 
-      {/* ================= SCROLLVIEW ================= */}
-
+      {/* SCROLLVIEW */}
       <Animated.ScrollView
 
-        // Menyembunyikan scrollbar
+        // Menghilangkan scrollbar
         showsVerticalScrollIndicator={false}
 
-        // Event saat scroll
+        // Event scroll untuk animasi
         onScroll={Animated.event(
           [
             {
@@ -249,49 +417,45 @@ const DetailBuku = ({ route }) => {
               }
             }
           ],
-          {
-            useNativeDriver: true
-          }
+          { useNativeDriver: true }
         )}
 
-        // Kecepatan update scroll
+        // Mengatur kecepatan event scroll
         scrollEventThrottle={16}
 
         // Style isi scroll
         contentContainerStyle={styles.scrollContent}
       >
 
-        {/* ================= GAMBAR BUKU ================= */}
-
+        {/* Container gambar */}
         <View style={styles.imageContainer}>
 
+          {/* Gambar cover buku */}
           <Image
-
-            // Style gambar
             style={styles.image}
 
-            // Sumber gambar
+            // Mengambil gambar dari URL
             source={{
               uri:
-                selectedBook.image ||
-                "https://via.placeholder.com/150"
+                selectedBook.cover_image
+                || "https://via.placeholder.com/150"
             }}
 
             // Mode gambar
             resizeMode="cover"
           />
+
         </View>
 
-        {/* ================= META DATA ================= */}
-
+        {/* Container kategori dan rating */}
         <View style={styles.metaContainer}>
 
           {/* Kategori buku */}
           <Text style={styles.kategori}>
-            {selectedBook.category || "Umum"}
+            {selectedBook.kategori || "Umum"}
           </Text>
 
-          {/* Rating buku */}
+          {/* Rating */}
           <View style={styles.ratingContainer}>
 
             {/* Icon bintang */}
@@ -301,27 +465,28 @@ const DetailBuku = ({ route }) => {
               size={16}
             />
 
-            {/* Text rating */}
+            {/* Nilai rating */}
             <Text style={styles.ratingText}>
-              {selectedBook.rating || "4.8"}
+              4.8
             </Text>
+
           </View>
+
         </View>
 
-        {/* ================= JUDUL ================= */}
-
+        {/* Judul buku */}
         <Text style={styles.title}>
-          {selectedBook.title}
+          {selectedBook.judul}
         </Text>
 
-        {/* ================= PENULIS ================= */}
-
+        {/* Nama penulis */}
         <Text style={styles.authorText}>
-          Penulis: {selectedBook.author || "Anonim"}
+          Penulis:
+          {" "}
+          {selectedBook.penulis || "Anonim"}
         </Text>
 
-        {/* ================= INFO HALAMAN ================= */}
-
+        {/* Informasi halaman */}
         <View style={styles.infoContainer}>
 
           {/* Icon buku */}
@@ -332,30 +497,65 @@ const DetailBuku = ({ route }) => {
 
           {/* Jumlah halaman */}
           <Text style={styles.infoText}>
-            {selectedBook.pages || "320"} Halaman
+            320 Halaman
           </Text>
+
         </View>
 
-        {/* ================= JUDUL SINOPSIS ================= */}
-
+        {/* Judul section */}
         <Text style={styles.sectionTitle}>
           Sinopsis
         </Text>
 
-        {/* ================= ISI SINOPSIS ================= */}
-
+        {/* Isi sinopsis */}
         <Text style={styles.content}>
           {teksSinopsis}
         </Text>
+
+        {/* Tombol edit hanya muncul untuk buku API */}
+        {!isLocalBook && (
+
+          <TouchableOpacity
+            style={styles.btnEditBuku}
+
+            // Navigasi ke halaman edit
+            onPress={() =>
+              navigation.navigate(
+                'AddBook',
+                {
+                  editBookData: selectedBook
+                }
+              )
+            }
+
+            // Efek opacity saat ditekan
+            activeOpacity={0.8}
+          >
+
+            {/* Icon edit */}
+            <Edit
+              color="#08bb64"
+              size={18}
+            />
+
+            {/* Teks tombol edit */}
+            <Text style={styles.btnEditBukuText}>
+              Edit Informasi Buku
+            </Text>
+
+          </TouchableOpacity>
+        )}
+
       </Animated.ScrollView>
 
-      {/* ================= BOTTOM BAR ================= */}
-
+      {/* BOTTOM BAR */}
       <Animated.View
         style={[
           styles.bottomBar,
           {
-            transform: [{ translateY: bottomBarY }]
+            transform: [
+              { translateY: bottomBarY }
+            ]
           }
         ]}
       >
@@ -363,10 +563,10 @@ const DetailBuku = ({ route }) => {
         {/* Tombol pinjam */}
         <TouchableOpacity style={styles.btnPinjam}>
 
-          {/* Text tombol */}
           <Text style={styles.btnPinjamText}>
             Pinjam Buku
           </Text>
+
         </TouchableOpacity>
 
         {/* Tombol bookmark */}
@@ -377,33 +577,30 @@ const DetailBuku = ({ route }) => {
 
           {/* Icon bookmark */}
           <Bookmark
-
-            // Warna berubah jika aktif
             color={
               isBookmarked
-                ? "#0284C7"
+                ? "#08bb64"
                 : "#64748B"
             }
 
-            // Fill icon
             fill={
               isBookmarked
-                ? "#0284C7"
+                ? "#08bb64"
                 : "none"
             }
 
             size={24}
           />
+
         </TouchableOpacity>
+
       </Animated.View>
+
     </SafeAreaView>
   );
 };
 
-// =======================
-// STYLE
-// =======================
-
+// Styling aplikasi
 const styles = StyleSheet.create({
 
   // Container utama
@@ -412,40 +609,41 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF"
   },
 
-  // Container error
+  // Container loading/error
   errorContainer: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center"
   },
 
-  // Header
+  // Header aplikasi
   header: {
     paddingHorizontal: 24,
     justifyContent: "space-between",
     flexDirection: "row",
     alignItems: "center",
-    height: 52,
+    height: 90,
+    paddingTop: 40,
     backgroundColor: "#FFFFFF",
     zIndex: 1000,
     position: "absolute",
     top: 0,
     left: 0,
-    right: 0,
+    right: 0
   },
 
-  // Icon kanan header
+  // Container icon kanan header
   headerRight: {
     flexDirection: "row",
     gap: 20,
     alignItems: "center"
   },
 
-  // Isi scroll
+  // Style isi scroll
   scrollContent: {
     paddingHorizontal: 24,
-    paddingTop: 70,
-    paddingBottom: 120
+    paddingTop: 100,
+    paddingBottom: 160
   },
 
   // Container gambar
@@ -454,7 +652,7 @@ const styles = StyleSheet.create({
     marginBottom: 20
   },
 
-  // Style gambar
+  // Style gambar buku
   image: {
     width: 180,
     height: 260,
@@ -462,18 +660,18 @@ const styles = StyleSheet.create({
     backgroundColor: "#E2E8F0"
   },
 
-  // Container meta
+  // Container kategori dan rating
   metaContainer: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center"
   },
 
-  // Text kategori
+  // Style kategori
   kategori: {
     fontSize: 12,
     fontFamily: "Poppins-Bold",
-    color: "#0284C7"
+    color: "#08bb64"
   },
 
   // Container rating
@@ -483,7 +681,7 @@ const styles = StyleSheet.create({
     gap: 4
   },
 
-  // Text rating
+  // Teks rating
   ratingText: {
     fontSize: 14,
     fontFamily: "Poppins-Bold",
@@ -498,7 +696,7 @@ const styles = StyleSheet.create({
     marginTop: 12
   },
 
-  // Penulis buku
+  // Nama penulis
   authorText: {
     fontSize: 14,
     fontFamily: "Poppins-Regular",
@@ -506,7 +704,7 @@ const styles = StyleSheet.create({
     marginTop: 4
   },
 
-  // Container info
+  // Container info buku
   infoContainer: {
     flexDirection: "row",
     alignItems: "center",
@@ -514,10 +712,10 @@ const styles = StyleSheet.create({
     marginTop: 12,
     paddingBottom: 16,
     borderBottomWidth: 1,
-    borderBottomColor: "#F1F5F9",
+    borderBottomColor: "#F1F5F9"
   },
 
-  // Text info
+  // Text info buku
   infoText: {
     fontSize: 14,
     fontFamily: "Poppins-Medium",
@@ -556,13 +754,13 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     borderTopWidth: 1,
     borderTopColor: "#F1F5F9",
-    zIndex: 1000,
+    zIndex: 1000
   },
 
   // Tombol pinjam
   btnPinjam: {
     flex: 1,
-    backgroundColor: "#0284C7",
+    backgroundColor: "#08bb64",
     paddingVertical: 14,
     borderRadius: 12,
     alignItems: "center",
@@ -584,7 +782,28 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#E2E8F0"
   },
+
+  // Tombol edit buku
+  btnEditBuku: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#E8F5E9',
+    borderWidth: 1,
+    borderColor: '#08bb64',
+    paddingVertical: 12,
+    borderRadius: 10,
+    marginTop: 30,
+    gap: 8
+  },
+
+  // Text tombol edit
+  btnEditBukuText: {
+    fontFamily: 'Poppins-SemiBold',
+    fontSize: 14,
+    color: '#08bb64'
+  }
 });
 
-// Export komponen
+// Export komponen agar bisa digunakan di file lain
 export default DetailBuku;

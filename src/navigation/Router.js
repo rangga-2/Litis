@@ -1,15 +1,10 @@
-// Mengimpor React agar bisa menggunakan komponen React
+// Mengimpor React agar file ini bisa menggunakan komponen React
 import React from "react";
 
-// Mengimpor createStackNavigator untuk navigasi bertumpuk (stack)
-// dan TransitionPresets untuk animasi perpindahan halaman
-import {
-  createStackNavigator,
-  TransitionPresets,
-} from "@react-navigation/stack";
+// Mengimpor createStackNavigator untuk navigasi bertumpuk (pindah halaman)
+import { createStackNavigator, TransitionPresets } from "@react-navigation/stack";
 
-// Mengimpor createBottomTabNavigator
-// untuk membuat navigasi tab di bagian bawah aplikasi
+// Mengimpor createBottomTabNavigator untuk membuat menu tab bawah
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 
 // =======================
@@ -37,78 +32,120 @@ import Search from "../screens/Search";
 // Mengimpor halaman form tambah buku
 import AddBookForm from "../screens/AddBookForm";
 
+// Mengimpor halaman Profile
+import Profile from '../screens/Profile';
+
 // =======================
-// IMPORT ICON
+// IMPORT ICON DARI LUCIDE
 // =======================
 
-// Mengimpor icon dari library lucide-react-native
+// Mengimpor icon-icon dari lucide-react-native
 import {
-  Home as HomeIcon, // Icon rumah
-  Search as SearchIcon, // Icon pencarian
-  Bookmark as BookmarkIcon, // Icon bookmark
-  Bell, // Icon lonceng
+
+  // Icon Home
+  Home as HomeIcon,
+
+  // Icon Search
+  Search as SearchIcon,
+
+  // Icon Bookmark
+  Bookmark as BookmarkIcon,
+
+  // Icon User/Profile
+  User as UserIcon,
+
 } from "lucide-react-native";
 
 // Membuat object navigator untuk Bottom Tab
 const Tab = createBottomTabNavigator();
 
-// Membuat object navigator untuk Stack
+// Membuat object navigator untuk Stack Navigation
 const Stack = createStackNavigator();
 
 // =======================================
 // FUNGSI UNTUK MENU TAB BAWAH
 // =======================================
 
-// Komponen MainApp berisi navigasi tab bawah
+// Komponen utama untuk menu tab bawah
 function MainApp() {
+
+  // Return tampilan navigator tab
   return (
-    // Navigator tab bawah
+
+    // Navigator untuk menu tab bawah
     <Tab.Navigator
-      // Pengaturan tampilan default semua tab
+
+      // Pengaturan umum semua tab
       screenOptions={{
+
         // Menyembunyikan tab saat keyboard muncul
         tabBarHideOnKeyboard: true,
 
-        // Warna icon/tab yang aktif
-        tabBarActiveTintColor: "#0284C7",
+        // Warna icon/tab aktif
+        tabBarActiveTintColor: "#08bb64",
 
-        // Warna icon/tab yang tidak aktif
+        // Warna icon/tab tidak aktif
         tabBarInactiveTintColor: "#94A3B8",
 
-        // Style untuk tab bar
+        // Styling bagian tab bar
         tabBarStyle: {
-          paddingBottom: 10, // Jarak bawah isi tab
-          paddingTop: 8, // Jarak atas isi tab
-          height: 65, // Tinggi tab bar
-          backgroundColor: "#FFFFFF", // Warna background
-          borderTopWidth: 1, // Ketebalan garis atas
-          borderTopColor: "#F1F5F9", // Warna garis atas
+
+          // Padding bawah tab
+          paddingBottom: 10,
+
+          // Padding atas tab
+          paddingTop: 8,
+
+          // Tinggi tab bar
+          height: 65,
+
+          // Warna background tab
+          backgroundColor: "#FFFFFF",
+
+          // Ketebalan border atas
+          borderTopWidth: 1,
+
+          // Warna border atas
+          borderTopColor: "#F1F5F9",
         },
 
-        // Style untuk tulisan label tab
+        // Styling label tab
         tabBarLabelStyle: {
-          marginTop: 2, // Jarak atas tulisan
-          fontSize: 10, // Ukuran font
-          fontFamily: "Pjs-Medium", // Jenis font
+
+          // Margin atas teks label
+          marginTop: 2,
+
+          // Ukuran font label
+          fontSize: 10,
+
+          // Font custom
+          fontFamily: "Pjs-Medium",
         },
       }}
     >
 
-      {/* ================= TAB HOME ================= */}
+      {/* ===================== */}
+      {/* TAB HOME */}
+      {/* ===================== */}
+
       <Tab.Screen
-        // Nama route/tab
+
+        // Nama route
         name="Home"
 
-        // Komponen yang ditampilkan
+        // Komponen halaman
         component={Home}
 
-        // Opsi tampilan tab
+        // Pengaturan halaman
         options={{
-          // Nama label di bawah icon
+
+          // Nama label di tab bawah
           tabBarLabel: "Beranda",
 
           // Icon tab
           tabBarIcon: ({ color }) => (
+
+            // Menampilkan icon Home
             <HomeIcon color={color} size={24} />
           ),
 
@@ -117,57 +154,96 @@ function MainApp() {
         }}
       />
 
-      {/* ================= TAB DISCOVER ================= */}
+      {/* ===================== */}
+      {/* TAB DISCOVER */}
+      {/* ===================== */}
+
       <Tab.Screen
+
+        // Nama route
         name="Discover"
+
+        // Komponen halaman
         component={Discover}
+
+        // Pengaturan halaman
         options={{
+
+          // Label tab
           tabBarLabel: "Jelajahi",
 
-          // Menampilkan icon search
+          // Icon tab
           tabBarIcon: ({ color }) => (
+
+            // Menampilkan icon Search
             <SearchIcon color={color} size={24} />
           ),
 
+          // Menyembunyikan header
           headerShown: false,
         }}
       />
 
-      {/* ================= TAB BOOKMARK ================= */}
+      {/* ===================== */}
+      {/* TAB BOOKMARK */}
+      {/* ===================== */}
+
       <Tab.Screen
+
+        // Nama route
         name="Bookmark"
+
+        // Komponen halaman
         component={Bookmark}
+
+        // Pengaturan halaman
         options={{
+
+          // Label tab
           tabBarLabel: "Tersimpan",
 
-          // Menampilkan icon bookmark
+          // Icon tab
           tabBarIcon: ({ color }) => (
+
+            // Menampilkan icon Bookmark
             <BookmarkIcon color={color} size={24} />
           ),
 
+          // Menyembunyikan header
           headerShown: false,
         }}
       />
 
-      {/* ================= TAB NOTIFICATION ================= */}
+      {/* ===================== */}
+      {/* TAB PROFILE */}
+      {/* ===================== */}
+
       <Tab.Screen
-        // Nama route untuk notification
-        name="NotificationTab"
 
-        // Komponen notification
-        component={Notification}
+        // Nama route
+        name="Profile"
 
+        // Komponen halaman
+        component={Profile}
+
+        // Pengaturan halaman
         options={{
-          tabBarLabel: "Notifikasi",
 
-          // Menampilkan icon lonceng
+          // Label tab
+          tabBarLabel: "Profil",
+
+          // Icon tab profile
           tabBarIcon: ({ color }) => (
-            <Bell color={color} size={24} />
+
+            // Menampilkan icon User/Profile
+            <UserIcon color={color} size={24} />
           ),
 
+          // Menyembunyikan header
           headerShown: false,
         }}
       />
+
     </Tab.Navigator>
   );
 }
@@ -176,84 +252,126 @@ function MainApp() {
 // ROUTER UTAMA APP
 // =======================================
 
-// Komponen Router sebagai pusat navigasi aplikasi
+// Komponen Router utama aplikasi
 const Router = () => {
+
+  // Return navigator utama
   return (
-    // Stack navigator utama
+
+    // Stack Navigator untuk perpindahan halaman
     <Stack.Navigator
-      // Pengaturan default semua halaman
+
+      // Pengaturan umum stack
       screenOptions={{
-        // Menggunakan animasi slide dari kanan seperti iPhone
+
+        // Animasi perpindahan halaman seperti iPhone
         ...TransitionPresets.SlideFromRightIOS,
       }}
     >
 
-      {/* ================= HALAMAN UTAMA ================= */}
+      {/* ===================== */}
+      {/* HALAMAN MAIN APP */}
+      {/* ===================== */}
+
       <Stack.Screen
+
         // Nama route
         name="MainApp"
 
-        // Komponen yang dipanggil
+        // Komponen yang ditampilkan
         component={MainApp}
 
-        // Menyembunyikan header
-        options={{ headerShown: false }}
+        // Pengaturan screen
+        options={{
+
+          // Menyembunyikan header
+          headerShown: false
+        }}
       />
 
-      {/* ================= HALAMAN SEARCH ================= */}
+      {/* ===================== */}
+      {/* HALAMAN SEARCH */}
+      {/* ===================== */}
+
       <Stack.Screen
-        // Nama route pencarian
+
+        // Nama route
         name="SearchPage"
 
-        // Komponen halaman search
+        // Komponen halaman Search
         component={Search}
 
+        // Pengaturan halaman
         options={{
-          headerShown: false,
+
+          // Menyembunyikan header
+          headerShown: false
         }}
       />
 
-      {/* ================= HALAMAN TAMBAH BUKU ================= */}
+      {/* ===================== */}
+      {/* HALAMAN ADD BOOK */}
+      {/* ===================== */}
+
       <Stack.Screen
-        // Nama route tambah buku
+
+        // Nama route
         name="AddBook"
 
-        // Komponen form tambah buku
+        // Komponen halaman tambah buku
         component={AddBookForm}
 
+        // Pengaturan halaman
         options={{
-          headerShown: false,
+
+          // Menyembunyikan header
+          headerShown: false
         }}
       />
 
-      {/* ================= HALAMAN DETAIL BUKU ================= */}
+      {/* ===================== */}
+      {/* HALAMAN DETAIL BUKU */}
+      {/* ===================== */}
+
       <Stack.Screen
-        // Nama route detail buku
+
+        // Nama route
         name="DetailBuku"
 
-        // Komponen detail buku
+        // Komponen halaman detail buku
         component={DetailBuku}
 
+        // Pengaturan halaman
         options={{
-          headerShown: false,
+
+          // Menyembunyikan header
+          headerShown: false
         }}
       />
 
-      {/* ================= HALAMAN NOTIFICATION ================= */}
+      {/* ===================== */}
+      {/* HALAMAN NOTIFICATION */}
+      {/* ===================== */}
+
       <Stack.Screen
-        // Route notification dari luar tab
+
+        // Nama route
         name="Notification"
 
-        // Komponen notification
+        // Komponen halaman notification
         component={Notification}
 
+        // Pengaturan halaman
         options={{
-          headerShown: false,
+
+          // Menyembunyikan header
+          headerShown: false
         }}
       />
+
     </Stack.Navigator>
   );
 };
 
-// Mengekspor Router agar bisa digunakan di file lain
+// Export Router agar bisa dipakai di file lain
 export default Router;
