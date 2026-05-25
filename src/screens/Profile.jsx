@@ -1,58 +1,60 @@
 // Mengimpor React dan beberapa hook dari React
 import React, {
-
-  // useState digunakan untuk membuat state/data dinamis
+  // Hook untuk membuat state/data dinamis
   useState,
 
-  // useCallback digunakan untuk mengoptimalkan fungsi agar tidak dibuat ulang terus
+  // Hook untuk mengoptimalkan fungsi agar tidak dibuat ulang terus
   useCallback
 
+// Mengambil React dari library react
 } from 'react';
 
-// Mengimpor komponen-komponen dari React Native
+// Mengimpor berbagai komponen bawaan React Native
 import {
 
-  // View digunakan sebagai container/tampilan
+  // Container utama untuk membungkus komponen
   View,
 
-  // Text digunakan untuk menampilkan teks
+  // Komponen untuk menampilkan teks
   Text,
 
-  // StyleSheet digunakan untuk membuat styling
+  // Digunakan untuk membuat styling
   StyleSheet,
 
-  // Image digunakan untuk menampilkan gambar
+  // Digunakan untuk menampilkan gambar
   Image,
 
-  // TouchableOpacity digunakan untuk tombol yang bisa ditekan
+  // Tombol yang bisa disentuh
   TouchableOpacity,
 
-  // FlatList digunakan untuk menampilkan list/data dalam jumlah banyak
+  // List yang efisien untuk data banyak
   FlatList,
 
-  // StatusBar digunakan untuk mengatur status bar HP
+  // Mengatur tampilan status bar HP
   StatusBar,
 
-  // Dimensions digunakan untuk mengambil ukuran layar device
+  // Mengambil ukuran layar device
   Dimensions,
 
-  // ActivityIndicator digunakan sebagai loading spinner
+  // Loading spinner
   ActivityIndicator
 
+// Mengambil semua komponen dari react-native
 } from 'react-native';
 
-// SafeAreaView agar tampilan aman dari notch/status bar HP
+// SafeAreaView digunakan agar tampilan aman dari notch HP
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 // Mengimpor hook navigasi dari React Navigation
 import {
 
-  // useNavigation digunakan untuk berpindah halaman
+  // Hook untuk navigasi pindah halaman
   useNavigation,
 
-  // useFocusEffect dijalankan setiap halaman kembali fokus/dibuka
+  // Hook yang berjalan saat halaman fokus/dibuka kembali
   useFocusEffect
 
+// Mengambil dari react-navigation
 } from '@react-navigation/native';
 
 // Mengimpor icon dari lucide-react-native
@@ -70,15 +72,16 @@ import {
   // Icon user
   User
 
+// Mengambil icon dari library
 } from 'lucide-react-native';
 
 // Mengimpor warna custom
 import { colors } from '../../assets/theme';
 
-// Mengimpor axios untuk request API
-import axios from 'axios';
+// Mengimpor Supabase client
+import { supabase } from '../libs/supabase';
 
-// Mengambil lebar layar device
+// Mengambil lebar layar HP/device
 const { width } = Dimensions.get('window');
 
 // Membuat komponen utama Profile
@@ -87,24 +90,35 @@ export default function Profile() {
   // Mengambil fungsi navigation
   const navigation = useNavigation();
 
-  // State untuk menyimpan data buku dari API
+  // State untuk menyimpan data buku
   const [booksData, setBooksData] = useState([]);
 
-  // State loading untuk indikator loading
+  // State untuk loading spinner
   const [loading, setLoading] = useState(true);
 
-  // FUNGSI GET DATA DARI MOCKAPI
+  // Fungsi mengambil data buku dari Supabase
   const getBooksData = async () => {
 
+    // Try digunakan untuk menangani error
     try {
 
-      // Mengambil data dari MockAPI menggunakan GET
-      const response = await axios.get(
-        "https://6a09b3d4e7e3f433d4835949.mockapi.io/Buku"
-      );
+      // Mengambil data dari tabel books
+      const { data, error } = await supabase
 
-      // Menyimpan data API ke state booksData
-      setBooksData(response.data);
+        // Nama tabel database
+        .from("books")
+
+        // Mengambil semua kolom
+        .select("*")
+
+        // Mengurutkan data terbaru di atas
+        .order("created_at", { ascending: false });
+
+      // Jika ada error maka tampilkan error
+      if (error) throw error;
+
+      // Menyimpan data ke state booksData
+      setBooksData(data || []);
 
       // Mematikan loading
       setLoading(false);
@@ -112,25 +126,29 @@ export default function Profile() {
     } catch (error) {
 
       // Menampilkan error di console
-      console.error(error);
+      console.error(
+        "Gagal memuat data dari Supabase:",
+        error.message
+      );
 
-      // Mematikan loading jika error
+      // Mematikan loading walaupun gagal
       setLoading(false);
     }
   };
 
-  // useFocusEffect dijalankan setiap halaman Profile dibuka/fokus
+  // Hook yang berjalan setiap halaman Profile dibuka
   useFocusEffect(
 
-    // useCallback agar fungsi tidak dibuat ulang terus
+    // useCallback agar fungsi lebih optimal
     useCallback(() => {
 
-      // Mengaktifkan loading
+      // Menyalakan loading
       setLoading(true);
 
       // Menjalankan fungsi ambil data
       getBooksData();
 
+    // Dependency kosong agar hanya dibuat sekali
     }, [])
   );
 
@@ -143,15 +161,22 @@ export default function Profile() {
       {/* Background banner hijau */}
       <View style={styles.bannerBackground}>
 
-        {/* SafeAreaView agar aman dari notch */}
-        <SafeAreaView edges={['top']} style={styles.safeBanner}>
+        {/* Safe area agar aman dari notch */}
+        <SafeAreaView
+          edges={['top']}
+          style={styles.safeBanner}
+        >
 
           {/* Navigasi atas */}
           <View style={styles.topNav}>
 
             {/* Tombol kembali */}
             <TouchableOpacity
+
+              // Saat ditekan kembali ke halaman sebelumnya
               onPress={() => navigation.goBack()}
+
+              // Style tombol
               style={styles.navButton}
             >
 
@@ -186,13 +211,13 @@ export default function Profile() {
           {/* Foto profile */}
           <Image
 
-            // URL avatar dari DiceBear API
+            // Sumber gambar avatar
             source={{
               uri:
                 "https://api.dicebear.com/9.x/adventurer/png?seed=RanggaDesta&accessoriesProbability=0&glassesProbability=0&backgroundColor=b6e3f4"
             }}
 
-            // Style avatar
+            // Styling gambar
             style={styles.avatar}
           />
 
@@ -204,7 +229,7 @@ export default function Profile() {
               Rangga Desta
             </Text>
 
-            {/* Tanggal bergabung */}
+            {/* Tahun bergabung */}
             <Text style={styles.memberText}>
               Bergabung sejak 2026
             </Text>
@@ -227,10 +252,10 @@ export default function Profile() {
         {/* Statistik profile */}
         <View style={styles.statsContainer}>
 
-          {/* Jumlah karya */}
+          {/* Statistik jumlah karya */}
           <View style={styles.statItem}>
 
-            {/* Total karya dari jumlah data buku */}
+            {/* Jumlah buku */}
             <Text style={styles.statValue}>
               {booksData.length.toString()}
             </Text>
@@ -245,13 +270,15 @@ export default function Profile() {
           {/* Garis pemisah */}
           <View style={styles.statDivider} />
 
-          {/* Jumlah pengikut */}
+          {/* Statistik pengikut */}
           <View style={styles.statItem}>
 
+            {/* Jumlah pengikut */}
             <Text style={styles.statValue}>
               1.250
             </Text>
 
+            {/* Label */}
             <Text style={styles.statLabel}>
               Pengikut
             </Text>
@@ -261,13 +288,15 @@ export default function Profile() {
           {/* Garis pemisah */}
           <View style={styles.statDivider} />
 
-          {/* Jumlah mengikuti */}
+          {/* Statistik mengikuti */}
           <View style={styles.statItem}>
 
+            {/* Jumlah mengikuti */}
             <Text style={styles.statValue}>
               45
             </Text>
 
+            {/* Label */}
             <Text style={styles.statLabel}>
               Mengikuti
             </Text>
@@ -281,6 +310,7 @@ export default function Profile() {
       {/* Judul section */}
       <View style={styles.sectionTitleContainer}>
 
+        {/* Text judul */}
         <Text style={styles.sectionTitle}>
           Karya Saya
         </Text>
@@ -290,24 +320,28 @@ export default function Profile() {
     </View>
   );
 
-  // Fungsi render item buku pada FlatList
+  // Fungsi untuk render setiap item buku
   const renderItem = ({ item }) => (
 
     // Card buku
     <TouchableOpacity
 
-      // Style card
+      // Styling card
       style={styles.bookCard}
 
       // Efek opacity saat ditekan
       activeOpacity={0.8}
 
-      // Navigasi ke halaman DetailBuku
+      // Navigasi ke halaman detail
       onPress={() =>
         navigation.navigate(
           'DetailBuku',
           {
+
+            // Mengirim ID buku
             bookId: item.id,
+
+            // Penanda data dari API
             isFromAPI: true
           }
         )
@@ -317,7 +351,7 @@ export default function Profile() {
       {/* Cover buku */}
       <Image
 
-        // Mengambil gambar cover dari API
+        // Gambar cover
         source={{
           uri:
             item.cover_image
@@ -343,6 +377,8 @@ export default function Profile() {
 
         {/* Judul buku */}
         <Text
+
+          // Style judul
           style={styles.bookTitle}
 
           // Maksimal 2 baris
@@ -351,10 +387,10 @@ export default function Profile() {
           {item.judul}
         </Text>
 
-        {/* Footer card */}
+        {/* Footer buku */}
         <View style={styles.bookFooter}>
 
-          {/* Item footer */}
+          {/* Container footer */}
           <View style={styles.footerItem}>
 
             {/* Icon user */}
@@ -380,7 +416,7 @@ export default function Profile() {
     </TouchableOpacity>
   );
 
-  // Return tampilan utama halaman
+  // Return tampilan utama aplikasi
   return (
 
     // Container utama
@@ -415,13 +451,13 @@ export default function Profile() {
 
       ) : (
 
-        // Jika loading false tampilkan data buku
+        // Jika loading selesai tampilkan data
         <FlatList
 
-          // Data yang ditampilkan
+          // Data list buku
           data={booksData}
 
-          // Key unik setiap item
+          // Key unik
           keyExtractor={(item) =>
             item.id.toString()
           }
@@ -429,27 +465,27 @@ export default function Profile() {
           // Fungsi render item
           renderItem={renderItem}
 
-          // Header FlatList
+          // Header profile
           ListHeaderComponent={ProfileHeader}
 
-          // Style isi list
+          // Styling isi list
           contentContainerStyle={styles.listContent}
 
-          // Menghilangkan scrollbar vertikal
+          // Menghilangkan scrollbar
           showsVerticalScrollIndicator={false}
         />
       )}
 
-      {/* Tombol floating tambah buku */}
+      {/* Tombol tambah buku */}
       <TouchableOpacity
 
         // Style tombol FAB
         style={styles.fab}
 
-        // Navigasi ke halaman AddBook
+        // Navigasi ke halaman tambah buku
         onPress={() => navigation.navigate('AddBook')}
 
-        // Efek opacity saat ditekan
+        // Efek opacity
         activeOpacity={0.8}
       >
 
@@ -465,16 +501,16 @@ export default function Profile() {
   );
 }
 
-// Membuat styling aplikasi
+// Membuat styling
 const styles = StyleSheet.create({
 
-  // Container utama
+  // Style container utama
   container: {
     flex: 1,
     backgroundColor: '#F8F9FA'
   },
 
-  // Padding bawah list
+  // Style isi FlatList
   listContent: {
     paddingBottom: 100
   },
@@ -484,7 +520,7 @@ const styles = StyleSheet.create({
     marginBottom: 10
   },
 
-  // Background banner hijau
+  // Background banner
   bannerBackground: {
     backgroundColor: colors.green(),
     height: 180,
@@ -512,7 +548,7 @@ const styles = StyleSheet.create({
     marginLeft: -8
   },
 
-  // Judul navigasi
+  // Judul navbar
   navTitle: {
     fontFamily: "Poppins-SemiBold",
     fontSize: 18,
@@ -539,7 +575,7 @@ const styles = StyleSheet.create({
     alignItems: 'center'
   },
 
-  // Avatar profile
+  // Foto profile
   avatar: {
     width: 70,
     height: 70,
@@ -555,21 +591,21 @@ const styles = StyleSheet.create({
     marginLeft: 16
   },
 
-  // Nama user
+  // Nama profile
   nameText: {
     fontFamily: "Poppins-Bold",
     fontSize: 18,
     color: colors.black()
   },
 
-  // Teks member
+  // Text member
   memberText: {
     fontFamily: "Poppins-Regular",
     fontSize: 12,
     color: colors.grey()
   },
 
-  // Tombol edit icon
+  // Tombol edit
   editButtonIcon: {
     backgroundColor: colors.green(0.1),
     padding: 10,
@@ -592,7 +628,7 @@ const styles = StyleSheet.create({
     flex: 1
   },
 
-  // Nilai statistik
+  // Angka statistik
   statValue: {
     fontFamily: "Poppins-Bold",
     fontSize: 18,
@@ -606,7 +642,7 @@ const styles = StyleSheet.create({
     color: colors.grey()
   },
 
-  // Garis pemisah statistik
+  // Garis pembatas statistik
   statDivider: {
     width: 1,
     height: '80%',
@@ -668,7 +704,7 @@ const styles = StyleSheet.create({
     marginBottom: 8
   },
 
-  // Teks kategori
+  // Text kategori
   categoryText: {
     fontFamily: "Poppins-SemiBold",
     fontSize: 10,
@@ -684,7 +720,7 @@ const styles = StyleSheet.create({
     lineHeight: 22
   },
 
-  // Footer card buku
+  // Footer buku
   bookFooter: {
     flexDirection: 'row',
     alignItems: 'center'
@@ -697,14 +733,14 @@ const styles = StyleSheet.create({
     gap: 4
   },
 
-  // Teks footer
+  // Text footer
   footerText: {
     fontFamily: "Poppins-Regular",
     fontSize: 12,
     color: colors.grey()
   },
 
-  // Floating Action Button
+  // Floating button tambah
   fab: {
     position: 'absolute',
     bottom: 30,
